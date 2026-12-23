@@ -7,11 +7,16 @@ arrive in Phase 7 — until then, orderings are deterministic but unweighted.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
+from pathlib import Path
 
 from cidx.core.store import Store, SymbolRow
 
 _DEFINITION_KINDS = ("function", "class", "method", "const")
+_CALL_SUFFIX = re.compile(r"\(.*$", re.DOTALL)
+_LINE_SUFFIX = re.compile(r":\d+(-\d+)?$")
+_FALLBACK_FETCH = 1000  # wide enough to narrow by module prefix
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,6 +92,104 @@ def count_references(store: Store, name: str) -> int:
         (*definition_ids, bare),
     ).fetchone()
     return row[0]
+
+
+def clean_symbol_name(name: str) -> str:
+    """A symbol name as people and agents write it, reduced to the name.
+
+    Surrounding whitespace and backticks are dropped, and so is call syntax:
+    ``Repo.save(item)`` and ``Repo.save()`` both mean ``Repo.save``.
+    """
+    cleaned = name.strip().strip("`").strip()
+    return _CALL_SUFFIX.sub("", cleaned).strip()
+
+
+def clean_file_path(path: str, root: str | Path) -> str:
+    """A file path as written, reduced to repo-relative with forward slashes.
+
+    Accepts backslashes, a leading ``./`` or ``/``, an absolute path inside
+    *root*, and a trailing ``:line`` or ``:start-end`` copied from an answer.
+    """
+    text = _LINE_SUFFIX.sub("", path.strip().strip("`").strip())
+    candidate = Path(text)
+    if candidate.is_absolute():
+        try:
+            return candidate.resolve().relative_to(Path(root).resolve()).as_posix()
+        except (OSError, ValueError):
+            pass  # outside the repository: treat what follows as relative
+    text = text.replace("\\", "/")
+    while text.startswith("./"):
+        text = text[2:]
+    return text.lstrip("/")
+
+
+def resolve_file_path(store: Store, path: str) -> str:
+    """*path* when it is indexed; otherwise the one indexed file it names
+    without its extension (``src/app`` for ``src/app.py``), if exactly one."""
+    if store.file_record(path) is not None:
+        return path
+    stem = path + "."
+    matches = [
+        row["path"]
+        for row in store.connection.execute(
+            "SELECT path FROM files WHERE substr(path, 1, ?) = ?", (len(stem), stem)
+        )
+        if "/" not in row["path"][len(stem) :]
+    ]
+    return matches[0] if len(matches) == 1 else path
+
+
+@dataclass(frozen=True, slots=True)
+class DefinitionMatch:
+    """What ``locate_definition`` found, and how."""
+
+    rows: list[SymbolRow]
+    total: int
+    matched: str  # the name that matched, after cleaning
+    exact: bool  # False when only a trailing part of a dotted name matched
+
+
+def locate_definition(store: Store, name: str, limit: int = 50) -> DefinitionMatch:
+    """Find definitions for *name* as written, falling back by one rule.
+
+    The cleaned name is tried exactly first. A dotted name that matches
+    nothing (``django.db.models.Model``, ``self.save``) is then tried by its
+    trailing parts, longest first; matches are narrowed to files under the
+    dropped module prefix when any are (``django/db/models/...``). ``exact``
+    is False for a fallback match, so callers can say how it matched.
+    """
+    cleaned = clean_symbol_name(name)
+    if not cleaned:
+        return DefinitionMatch([], 0, cleaned, True)
+    rows = find_definition(store, cleaned, limit)
+    if rows:
+        return DefinitionMatch(rows, count_definitions(store, cleaned), cleaned, True)
+    parts = cleaned.split(".")
+    for start in range(1, len(parts)):
+        trailing = ".".join(parts[start:])
+        if not trailing:
+            continue
+        candidates = find_definition(store, trailing, _FALLBACK_FETCH)
+        if not candidates:
+            continue
+        prefix = [part for part in parts[:start] if part]
+        narrowed = [row for row in candidates if _under_module(row.path, prefix)]
+        if narrowed:
+            return DefinitionMatch(narrowed[:limit], len(narrowed), trailing, False)
+        total = count_definitions(store, trailing)
+        return DefinitionMatch(candidates[:limit], total, trailing, False)
+    return DefinitionMatch([], 0, cleaned, True)
+
+
+def _under_module(path: str, prefix: list[str]) -> bool:
+    """Does *path* lie under the dotted module *prefix* (``a.b`` in ``a/b/c.py``)?"""
+    if not prefix:
+        return False
+    segments = path.rsplit(".", maxsplit=1)[0].split("/")
+    width = len(prefix)
+    return any(
+        segments[i : i + width] == prefix for i in range(len(segments) - width + 1)
+    )
 
 
 def find_references(store: Store, name: str, limit: int = 200) -> list[ReferenceRow]:

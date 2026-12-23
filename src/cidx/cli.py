@@ -167,7 +167,9 @@ def _run_query(args: argparse.Namespace) -> int:
                 _stale_note(store, args.repo, [e.path for e in entries]),
             )
         if args.outline:
-            path = Path(args.name).as_posix()
+            path = query.resolve_file_path(
+                store, query.clean_file_path(args.name, Path(args.repo).resolve())
+            )
             outline = query.outline_file(store, path)
             return _emit(
                 args,
@@ -176,27 +178,37 @@ def _run_query(args: argparse.Namespace) -> int:
                 f"no symbols for {args.name!r}; is the path repo-relative?",
                 _stale_note(store, args.repo, [path] if outline else []),
             )
+        # names are accepted as written (call syntax, import-style dotted
+        # paths) by the same query-layer rule the MCP server uses
+        match = query.locate_definition(store, args.name, limit=args.limit)
+        trailing = (
+            None
+            if match.exact
+            else budget.trailing_name_message(args.name, match.matched)
+        )
         if args.references:
-            refs = query.find_references(store, args.name, limit=args.limit)
+            refs = query.find_references(store, match.matched, limit=args.limit)
             return _emit(
                 args,
                 refs,
                 _format_reference_row,
                 f"no references to {args.name!r}; try grep as a fallback",
                 _stale_note(store, args.repo, [r.path for r in refs]),
-                budget.unresolved_references_message(args.name, refs),
+                budget.unresolved_references_message(match.matched, refs),
+                trailing,
             )
-        matches: list = query.find_definition(store, args.name, limit=args.limit)
+        matches: list = match.rows
         if not matches:
             # the same ranked search the MCP server exposes, so the two
             # consumers never drift (ARCHITECTURE: no logic in the CLI)
-            matches, _ = scorer.search_symbols(store, args.name, limit=args.limit)
+            matches, _ = scorer.search_symbols(store, match.matched, limit=args.limit)
         return _emit(
             args,
             matches,
             budget.symbol_line,
             f"no matches for {args.name!r}; try grep as a fallback",
             _stale_note(store, args.repo, [m.path for m in matches]),
+            trailing,
         )
 
 

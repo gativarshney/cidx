@@ -16,6 +16,16 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ### Fixed
 
+- Names and paths written the way agents write them were reported as
+  misses: `Model.save()`, a name with stray spaces or backticks, an
+  import-style path (`django.db.models.Model`), an absolute file path, a
+  path without its extension, and `path:line` copied from an earlier answer.
+  They now resolve; a dotted name that matches only by its trailing part
+  says so, and is narrowed to files under the module prefix. Of 24 such
+  calls tried against Django over stdio, 14 failed before and none after.
+- An empty `search_symbols` query returned a page of arbitrary symbols, and
+  an oversized input was echoed back whole (1,282 tokens for one miss).
+  Empty queries are now a miss, and echoed input is cut to 80 characters.
 - `total_matches` in a truncated answer reported the size of the internally
   fetched page, not the number of matches: on Django, 200 for the 959 usages
   of `Model.save`, 50 for 54 definitions of `get`, 469 for 4,338 fuzzy

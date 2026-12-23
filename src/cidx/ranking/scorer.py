@@ -61,6 +61,9 @@ def search_symbols(
     Candidates are gathered in capped pages per tier, so the total is counted
     separately; it is never smaller than what was ranked.
     """
+    text = text.strip()
+    if not text:
+        return [], 0  # an empty pattern would match every symbol
     candidates = features.gather_candidates(store, text)
     ranked = rank(candidates, weights)
     total = max(len(ranked), store.count_matches(text)) if ranked else 0

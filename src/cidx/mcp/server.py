@@ -84,9 +84,11 @@ def create_server(repo_root: str | Path, db_path: str | Path) -> FastMCP:
         if store is None:
             return budget.fail_open_message(f"no index for {root}")
         with store:
+            if not query.strip():
+                return _empty(store, "the query is empty; give part of a name")
             rows, total = scorer.search_symbols(store, query, limit=100)
             if not rows:
-                return _empty(store, f"no symbols match {query!r}")
+                return _empty(store, f"no symbols match {budget.clip(query)!r}")
             return respond(
                 store,
                 [budget.symbol_line(row) for row in rows],
@@ -107,15 +109,22 @@ def create_server(repo_root: str | Path, db_path: str | Path) -> FastMCP:
         if store is None:
             return budget.fail_open_message(f"no index for {root}")
         with store:
-            rows = query_layer.find_definition(store, name)
-            if not rows:
-                return _empty(store, f"no definition of {name!r} in the index")
+            match = query_layer.locate_definition(store, name)
+            if not match.rows:
+                shown = budget.clip(name)
+                return _empty(store, f"no definition of {shown!r} in the index")
+            notes = (
+                ()
+                if match.exact
+                else (budget.trailing_name_message(name, match.matched),)
+            )
             return respond(
                 store,
-                [budget.symbol_line(row) for row in rows],
-                [row.path for row in rows],
-                query_layer.count_definitions(store, name),
+                [budget.symbol_line(row) for row in match.rows],
+                [row.path for row in match.rows],
+                match.total,
                 max_tokens,
+                notes,
             )
 
     @server.tool(
@@ -131,9 +140,12 @@ def create_server(repo_root: str | Path, db_path: str | Path) -> FastMCP:
         if store is None:
             return budget.fail_open_message(f"no index for {root}")
         with store:
-            rows = query_layer.find_references(store, name)
+            match = query_layer.locate_definition(store, name)
+            target = match.matched
+            rows = query_layer.find_references(store, target)
             if not rows:
-                return _empty(store, f"no references to {name!r} in the index")
+                shown = budget.clip(name)
+                return _empty(store, f"no references to {shown!r} in the index")
             lines = [
                 f"{r.path}:{r.line}  {r.name}  [{r.confidence}]"
                 + (
@@ -144,9 +156,14 @@ def create_server(repo_root: str | Path, db_path: str | Path) -> FastMCP:
                 for r in rows
             ]
             cited = [r.path for r in rows]
-            unresolved = budget.unresolved_references_message(name, rows)
-            notes = (unresolved,) if unresolved else ()
-            total = query_layer.count_references(store, name)
+            trailing = (
+                None
+                if match.exact
+                else budget.trailing_name_message(name, match.matched)
+            )
+            unresolved = budget.unresolved_references_message(target, rows)
+            notes = tuple(note for note in (trailing, unresolved) if note)
+            total = query_layer.count_references(store, target)
             return respond(store, lines, cited, total, max_tokens, notes)
 
     @server.tool(
@@ -162,10 +179,14 @@ def create_server(repo_root: str | Path, db_path: str | Path) -> FastMCP:
         if store is None:
             return budget.fail_open_message(f"no index for {root}")
         with store:
-            rows = query_layer.outline_file(store, Path(path).as_posix())
+            relative = query_layer.resolve_file_path(
+                store, query_layer.clean_file_path(path, root)
+            )
+            rows = query_layer.outline_file(store, relative)
             if not rows:
+                shown = budget.clip(path)
                 return _empty(
-                    store, f"no symbols for {path!r} (is the path repo-relative?)"
+                    store, f"no symbols for {shown!r} (is the path repo-relative?)"
                 )
             lines = [
                 f"{budget.line_span(r.start_line, r.end_line)}"
@@ -173,7 +194,7 @@ def create_server(repo_root: str | Path, db_path: str | Path) -> FastMCP:
                 + (f"  {r.signature}" if r.signature else "")
                 for r in rows
             ]
-            cited = [Path(path).as_posix()] * len(rows)
+            cited = [relative] * len(rows)
             return respond(store, lines, cited, len(rows), max_tokens)
 
     @server.tool(

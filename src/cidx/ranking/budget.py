@@ -131,6 +131,19 @@ def unresolved_references_message(
     )
 
 
+def clip(text: str, limit: int = 80) -> str:
+    """*text* cut for echoing back: an input must not blow the budget."""
+    return text if len(text) <= limit else text[:limit] + "..."
+
+
+def trailing_name_message(asked: str, matched: str) -> str:
+    """Say that a dotted name matched only by its trailing part."""
+    return (
+        f"cidx: no symbol is named {clip(asked.strip())!r};"
+        f" matched by its trailing name `{matched}`."
+    )
+
+
 def fail_open_message(reason: str) -> str:
     """The honest miss: say what happened and hand the agent its fallback."""
     return (
