@@ -7,6 +7,13 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/claude_code_ab.py` asks every benchmark task twice through the
+  real Claude Code CLI, with and without cidx connected, logs each episode
+  as raw JSONL, and recomputes its table from that log. It runs on whatever
+  account `claude` is logged in to; no result has been published.
+
 ### Changed
 
 - Symbol answers cite the definition's full span (`path:847-915`) instead of
