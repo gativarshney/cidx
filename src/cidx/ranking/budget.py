@@ -14,9 +14,28 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from cidx.core.query import ReferenceRow
-from cidx.core.store import Store
+from cidx.core.store import Store, SymbolRow
 
 DEFAULT_MAX_TOKENS = 700
+
+
+def line_span(start_line: int, end_line: int) -> str:
+    """``start-end``, or just ``start`` for a one-line definition."""
+    return str(start_line) if end_line <= start_line else f"{start_line}-{end_line}"
+
+
+def symbol_line(row: SymbolRow) -> str:
+    """The one line every consumer prints for a symbol.
+
+    ``qualified_name  kind  path:start-end  signature``. The span lets an
+    agent read exactly the definition instead of the file around it
+    (ADR-019).
+    """
+    span = line_span(row.start_line, row.end_line)
+    line = f"{row.qualified_name}  {row.kind}  {row.path}:{span}"
+    if row.signature:
+        line += f"  {row.signature}"
+    return line
 
 
 def estimate_tokens(text: str) -> int:

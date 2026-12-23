@@ -22,15 +22,32 @@ from mcp.server.fastmcp import FastMCP
 
 from cidx.core import freshness
 from cidx.core import query as query_layer
-from cidx.core.store import Store, SymbolRow
+from cidx.core.store import Store
 from cidx.ranking import budget, scorer
+
+#: Sent to the client at initialize and shown to the model once per session.
+#: Like the tool descriptions, this is a prompt: it states when the index is
+#: the better tool and when it is not, and it is paid for on every session.
+INSTRUCTIONS = (
+    "cidx is a prebuilt index of this repository's Python and"
+    " TypeScript/JavaScript symbols. Use it before grep when you need: where"
+    " a named function, class, method or constant is defined"
+    " (find_definition; search_symbols if the name is approximate), what a"
+    " file defines (outline_file, cheaper than reading it), who uses a"
+    " function or class (find_references), or a first look at an unfamiliar"
+    " repository (repo_map). Answers cite path:start-end; read only that"
+    " range. Use grep instead for strings, comments, config, other"
+    " languages, and whenever cidx reports a miss. References tagged"
+    " [name-only] are unverified name matches, which is the usual case for"
+    " methods called on objects."
+)
 
 
 def create_server(repo_root: str | Path, db_path: str | Path) -> FastMCP:
     """Build the stdio server for one repository's index."""
     root = Path(repo_root).resolve()
     database = Path(db_path)
-    server = FastMCP("cidx")
+    server = FastMCP("cidx", instructions=INSTRUCTIONS)
 
     def open_store() -> Store | None:
         if not database.exists():
@@ -58,7 +75,7 @@ def create_server(repo_root: str | Path, db_path: str | Path) -> FastMCP:
         description=(
             "Fuzzy-search symbols (functions, classes, methods, consts) by"
             " name across the whole repository. Returns ranked, terse"
-            " `qualified_name kind path:line signature` rows. Start here when"
+            " `qualified_name kind path:start-end signature` rows. Start here when"
             " you only roughly know a name."
         )
     )
@@ -72,7 +89,7 @@ def create_server(repo_root: str | Path, db_path: str | Path) -> FastMCP:
                 return _empty(store, f"no symbols match {query!r}")
             return respond(
                 store,
-                [_symbol_line(row) for row in rows],
+                [budget.symbol_line(row) for row in rows],
                 [row.path for row in rows],
                 total,
                 max_tokens,
@@ -81,8 +98,8 @@ def create_server(repo_root: str | Path, db_path: str | Path) -> FastMCP:
     @server.tool(
         description=(
             "Find where a symbol is defined. Give the exact name or qualified"
-            " name (`Repo.save`). Returns definition locations with"
-            " signatures — verify by reading the cited file:line."
+            " name (`Repo.save`). Returns `path:start-end` with the signature;"
+            " read just that line range to see the definition."
         )
     )
     def find_definition(name: str, max_tokens: int = budget.DEFAULT_MAX_TOKENS) -> str:
@@ -95,7 +112,7 @@ def create_server(repo_root: str | Path, db_path: str | Path) -> FastMCP:
                 return _empty(store, f"no definition of {name!r} in the index")
             return respond(
                 store,
-                [_symbol_line(row) for row in rows],
+                [budget.symbol_line(row) for row in rows],
                 [row.path for row in rows],
                 len(rows),
                 max_tokens,
@@ -133,8 +150,9 @@ def create_server(repo_root: str | Path, db_path: str | Path) -> FastMCP:
 
     @server.tool(
         description=(
-            "Outline one file: every symbol it defines, in source order, with"
-            " nesting and signatures. Use a repo-relative path with forward"
+            "Outline one file: every symbol it defines, in source order, as"
+            " `start-end qualified_name kind signature`. Use a repo-relative"
+            " path with forward"
             " slashes (`src/app.py`). Cheaper than reading the file."
         )
     )
@@ -149,7 +167,8 @@ def create_server(repo_root: str | Path, db_path: str | Path) -> FastMCP:
                     store, f"no symbols for {path!r} (is the path repo-relative?)"
                 )
             lines = [
-                f"{r.start_line}  {r.qualified_name}  {r.kind}"
+                f"{budget.line_span(r.start_line, r.end_line)}"
+                f"  {r.qualified_name}  {r.kind}"
                 + (f"  {r.signature}" if r.signature else "")
                 for r in rows
             ]
@@ -180,13 +199,6 @@ def create_server(repo_root: str | Path, db_path: str | Path) -> FastMCP:
             return respond(store, lines, cited, len(entries), max_tokens)
 
     return server
-
-
-def _symbol_line(row: SymbolRow) -> str:
-    line = f"{row.qualified_name}  {row.kind}  {row.path}:{row.start_line}"
-    if row.signature:
-        line += f"  {row.signature}"
-    return line
 
 
 def _empty(store: Store, reason: str) -> str:

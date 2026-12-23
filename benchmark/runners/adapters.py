@@ -170,7 +170,6 @@ class CidxAdapter:
 
 
 def _row_line(row) -> str:
-    line = f"{row.qualified_name}  {row.kind}  {row.path}:{row.start_line}"
-    if row.signature:
-        line += f"  {row.signature}"
-    return line
+    # the same line the CLI and the MCP server print, so the harness measures
+    # the answers agents actually receive
+    return budget.symbol_line(row)

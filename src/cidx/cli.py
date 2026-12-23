@@ -18,7 +18,7 @@ from pathlib import Path
 
 from cidx.core import freshness, incremental, indexer, query, repoid
 from cidx.core.query import OutlineRow, ReferenceRow, RepoMapEntry
-from cidx.core.store import Store, SymbolRow
+from cidx.core.store import Store
 from cidx.ranking import budget, scorer
 
 
@@ -194,7 +194,7 @@ def _run_query(args: argparse.Namespace) -> int:
         return _emit(
             args,
             matches,
-            _format_row,
+            budget.symbol_line,
             f"no matches for {args.name!r}; try grep as a fallback",
             _stale_note(store, args.repo, [m.path for m in matches]),
         )
@@ -312,14 +312,6 @@ def _open_existing(repo: str) -> Store | None:
     return Store.open(db_path)
 
 
-def _format_row(row: SymbolRow) -> str:
-    location = f"{row.path}:{row.start_line}"
-    line = f"{row.qualified_name}  {row.kind}  {location}"
-    if row.signature:
-        line += f"  {row.signature}"
-    return line
-
-
 def _format_reference_row(row: ReferenceRow) -> str:
     line = f"{row.path}:{row.line}  {row.name}  [{row.confidence}]"
     if row.resolved_qualified_name:
@@ -330,7 +322,8 @@ def _format_reference_row(row: ReferenceRow) -> str:
 def _format_outline_row(row: OutlineRow) -> str:
     indent = "  " * (row.parent.count(".") + 1 if row.parent else 0)
     detail = row.signature or row.qualified_name
-    return f"{row.start_line:>5}  {indent}{row.name}  {row.kind}  {detail}"
+    span = budget.line_span(row.start_line, row.end_line)
+    return f"{span:>9}  {indent}{row.name}  {row.kind}  {detail}"
 
 
 def _format_map_entry(entry: RepoMapEntry) -> str:

@@ -7,6 +7,15 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Changed
+
+- Symbol answers cite the definition's full span (`path:847-915`) instead of
+  its first line, in the CLI, all MCP tools, and `outline_file`, so an agent
+  can read just the definition. On Django that is a median 72 tokens against
+  4,168 for the whole file (ADR-019).
+- The MCP server sends usage instructions at initialize: when to prefer cidx
+  over grep, when not to, and how to read spans and confidence tags.
+
 ## [0.1.0a2] - 2026-10-10
 
 Fixes found by auditing cidx on Django (3,043 files) and by CI: two
