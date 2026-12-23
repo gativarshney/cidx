@@ -73,25 +73,35 @@ With cidx installed on the PATH:
 
 ### Claude Code
 
-Register it for the current project, then restart Claude Code:
+From your project folder:
 
 ```bash
-claude mcp add cidx -- uvx cidx serve --repo /absolute/path/to/repo
+claude mcp add cidx -- uvx cidx serve
 ```
 
-`claude mcp list` should then show `cidx`, and the tools appear to the agent
-as `mcp__cidx__search_symbols`, `mcp__cidx__find_definition`, and so on.
-Equivalently, put the JSON above in a `.mcp.json` file at the project root.
+No `--repo` is needed: Claude Code starts the server in the project
+folder, and cidx indexes the folder it is started in. Restart Claude
+Code afterwards. Run `uvx cidx --version` once beforehand, so the first
+start is not spent downloading the package.
+
+`claude mcp get cidx` should then report `Status: ✔ Connected`, and the
+tools appear to the agent as `mcp__cidx__search_symbols`,
+`mcp__cidx__find_definition`, and so on. To share the setup with a team,
+use `claude mcp add --scope project ...`, which writes a `.mcp.json` at the
+project root; each person approves it once when Claude Code next starts.
 
 **What has been verified, and what has not.** The protocol path — spawning
 `cidx serve`, MCP `initialize`, `tools/list`, and `tools/call` for every
 tool — is exercised by the official MCP Python client in
 `tests/integration/test_mcp_server.py` on Linux, macOS, and Windows in CI,
 and by `scripts/mcp_smoke.py` below against both a source checkout and the
-published package. The `claude mcp add` form above is Claude Code's
-documented registration command; the Claude Code client itself was not
-driven by this project's tests. Other clients are not listed because they
-were not tested.
+published package. With Claude Code 2.1.355 on Windows (2026-12-23),
+`claude mcp add cidx -- <command>` followed by `claude mcp get cidx`
+reported `✔ Connected`, the server indexed the project folder with no
+`--repo`, and a headless session listed exactly Grep, Glob, Read and the
+five cidx tools. What has not been observed here is a logged-in agent
+choosing those tools during a task; `scripts/claude_code_ab.py` measures
+that. Other clients are not listed because they were not tested.
 
 ## 4. Verify the server without an agent
 
@@ -123,11 +133,17 @@ line, followed by a short trailer. The examples are real output on Django.
 What to know when reading a response:
 
 - **Locations, not file bodies.** A result is `qualified name, kind,
-  path:line, signature`. The agent verifies by opening the cited line; cidx
-  never returns source beyond the one-line signature.
+  path:start-end, signature`. The span covers the whole definition, so the
+  agent reads just those lines (`base.py:847-915`) instead of the file;
+  cidx never returns source beyond the one-line signature.
+- **Names and paths as you would write them.** `Model.save()`,
+  `django.db.models.Model`, an absolute path, a path without its extension,
+  and `path:line` copied from an earlier answer all work. When a dotted
+  name matched only by its trailing part, the response says so.
 - **Token budget.** Each tool accepts `max_tokens` (default 700, estimated
   as characters ÷ 4). Result lines stop at the budget; when results were
-  cut the trailer says `truncated: true, total_matches: N`. The trailer
+  cut the trailer says `truncated: true, total_matches: N`, where N is the
+  true number of matches in the index, not the size of the page. The trailer
   itself (that line plus the freshness stamp) is about 20 tokens outside
   the budget, so a 700-token budget yields roughly 720 tokens.
 - **Freshness stamp.** Every response ends with `index_age_ms: N`, the

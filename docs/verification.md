@@ -188,9 +188,59 @@ answer re-checks the files it cites; on a fresh Django index that costs a
 median 0.03 ms for 1 cited file, 0.81 ms for 30, and 8.07 ms for 200
 (20 repetitions each).
 
+## What an agent receives (Django, cidx 1501453, 2026-12-23)
+
+**Line spans.** For Django's 11,868 non-test Python functions, methods, and
+classes: reading the whole file costs a median 4,168 tokens (mean 7,187);
+reading only the cited span, a median 72 (mean 206). `Model.save` is
+`django/db/models/base.py:847-915`: about 680 tokens of a 2,592-line,
+~25,000-token file. Tokens are characters ÷ 4.
+
+**Inputs as agents write them.** Twenty-four calls sent over stdio to the
+real server: call syntax (`Model.save()`), padded names, import-style paths
+(`django.db.models.Model`), absolute and backslashed file paths, paths
+with a `:line` suffix or no extension, an empty query, a 5,000-character
+query. At 79aea74, 14 of the 24 were answered as a miss or with junk
+(the empty query returned 29 arbitrary rows; the long one was echoed back
+in a 1,282-token miss). At 1501453 all 24 are handled:
+`django.db.models.Model` returns the one `Model` in `django/db/models/`
+out of 24 classes of that name, and the largest miss is 59 tokens.
+
+**True totals.** Before 79aea74 the truncation marker reported the fetched
+page: `find_references("Model.save")` 200 (true 959),
+`find_definition("get")` 50 (true 54), `search_symbols("get")` 469 (true
+4,338), `repo_map` 50 (true 3,043). Each now matches a direct `COUNT`.
+Latency with the counts, 60 samples: `find_definition` p95 41.8 ms,
+`find_references` p95 37.8 ms, `search_symbols` p95 136.0 ms (the count is
+20-40 ms of it).
+
+**Rejected by measurement.** Resolving `self.x()` to the enclosing class's
+method: 51,936 such calls, 6,667 where the class defines `x`, all 6,667
+already resolved by the same-file rule, so zero gained. Skipping minified
+JavaScript: 3 files, 220 of 76,166 symbols (0.3%).
+
+**Engine unchanged.** After all of the above, `cidx check` on Django
+reports no drift and `scripts/index_fingerprint.py` prints the digest
+recorded under Cross-platform below.
+
+## Claude Code (2.1.355, Windows, 2026-12-23)
+
+- `claude mcp add cidx -- <python> -m cidx serve`, then `claude mcp get
+  cidx`: `Status: ✔ Connected`. Started with no `--repo`, the server
+  created the index for the project folder Claude Code was run in.
+- A headless session built by `scripts/claude_code_ab.py` for its cidx arm
+  reported `mcp_servers: cidx connected` and exactly these tools: Glob,
+  Grep, Read, and the five `mcp__cidx__*` tools.
+- No episode has been run: the session this was tested from could not use
+  the app's sign-in, and the script stopped at its login check, as it is
+  written to. There is therefore no measurement yet of whether an agent
+  chooses cidx or does better with it. The 21 dev tasks live in
+  repositories of 78-409 indexed files, where cidx is expected to help
+  least.
+
 ## Correctness
 
-- Test suite: 277 tests (`pytest -q`), ruff clean, at cidx f029ad9.
+- Test suite: 314 tests (`pytest -q`), ruff clean, at cidx 1501453.
 - Property suite (`tests/convergence/`): Hypothesis generates up to 12
   random writes, deletes, and renames over eight paths (Python, TypeScript,
   TSX, JavaScript, a non-code file, a junk-directory file) and eight
