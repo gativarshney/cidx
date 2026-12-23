@@ -7,6 +7,13 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+## [0.1.0a3] - 2026-12-23
+
+Makes the answers themselves better for agents: definitions are cited as
+line spans, names and paths are accepted as agents write them, truncation
+counts are true, and the server says when to use it. Verified against the
+real Claude Code client. No new MCP tools and no new indexed languages.
+
 ### Added
 
 - `scripts/claude_code_ab.py` asks every benchmark task twice through the
@@ -43,6 +50,9 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
   over grep, when not to, and how to read spans and confidence tags.
 
 ## [0.1.0a2] - 2026-10-10
+
+Tagged but never published: the release run waited for its approval and
+expired. Everything below ships in 0.1.0a3.
 
 Fixes found by auditing cidx on Django (3,043 files) and by CI: two
 superlinear paths, a write-lock race, a silent watcher failure, a blind
