@@ -14,6 +14,15 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
   as raw JSONL, and recomputes its table from that log. It runs on whatever
   account `claude` is logged in to; no result has been published.
 
+### Fixed
+
+- `total_matches` in a truncated answer reported the size of the internally
+  fetched page, not the number of matches: on Django, 200 for the 959 usages
+  of `Model.save`, 50 for 54 definitions of `get`, 469 for 4,338 fuzzy
+  matches, and 50 for 3,043 files in `repo_map`. Every tool now counts its
+  matches separately; the count adds about 20-40 ms to `search_symbols` on
+  Django.
+
 ### Changed
 
 - Symbol answers cite the definition's full span (`path:847-915`) instead of

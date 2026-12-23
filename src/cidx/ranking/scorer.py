@@ -56,7 +56,12 @@ def search_symbols(
     limit: int = 20,
     weights: Weights = DEFAULT_WEIGHTS,
 ) -> tuple[list[SymbolRow], int]:
-    """Ranked symbol search: (top rows, total match count before the limit)."""
+    """Ranked symbol search: (top rows, true total match count).
+
+    Candidates are gathered in capped pages per tier, so the total is counted
+    separately; it is never smaller than what was ranked.
+    """
     candidates = features.gather_candidates(store, text)
     ranked = rank(candidates, weights)
-    return [candidate.row for candidate in ranked[:limit]], len(ranked)
+    total = max(len(ranked), store.count_matches(text)) if ranked else 0
+    return [candidate.row for candidate in ranked[:limit]], total

@@ -218,6 +218,23 @@ class Store:
         ).fetchall()
         return [SymbolRow(**row) for row in rows]
 
+    def count_matches(self, query: str) -> int:
+        """Distinct symbols a fuzzy search for *query* matches, unlimited.
+
+        The union of the name tiers (exact, prefix, substring) and the FTS
+        tier, so a truncated answer can state how much it left out.
+        """
+        sql = (
+            "SELECT COUNT(*) FROM (SELECT id FROM symbols"
+            " WHERE name LIKE ? ESCAPE '\\' OR qualified_name = ?"
+        )
+        parameters = [f"%{query}%", query]
+        match = _fts_match_expression(query)
+        if match is not None:
+            sql += " UNION SELECT rowid FROM symbols_fts WHERE symbols_fts MATCH ?"
+            parameters.append(match)
+        return self._connection.execute(sql + ")", parameters).fetchone()[0]
+
     def indexed_paths(self) -> set[str]:
         """Every file path currently in the index."""
         return {

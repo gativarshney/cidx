@@ -114,7 +114,7 @@ def create_server(repo_root: str | Path, db_path: str | Path) -> FastMCP:
                 store,
                 [budget.symbol_line(row) for row in rows],
                 [row.path for row in rows],
-                len(rows),
+                query_layer.count_definitions(store, name),
                 max_tokens,
             )
 
@@ -146,7 +146,8 @@ def create_server(repo_root: str | Path, db_path: str | Path) -> FastMCP:
             cited = [r.path for r in rows]
             unresolved = budget.unresolved_references_message(name, rows)
             notes = (unresolved,) if unresolved else ()
-            return respond(store, lines, cited, len(rows), max_tokens, notes)
+            total = query_layer.count_references(store, name)
+            return respond(store, lines, cited, total, max_tokens, notes)
 
     @server.tool(
         description=(
@@ -196,7 +197,8 @@ def create_server(repo_root: str | Path, db_path: str | Path) -> FastMCP:
                 for e in entries
             ]
             cited = [e.path for e in entries]
-            return respond(store, lines, cited, len(entries), max_tokens)
+            total = store.stats()["files"]
+            return respond(store, lines, cited, total, max_tokens)
 
     return server
 

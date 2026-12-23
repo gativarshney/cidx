@@ -64,6 +64,31 @@ def find_definition(store: Store, name: str, limit: int = 50) -> list[SymbolRow]
     return [SymbolRow(**row) for row in rows]
 
 
+def count_definitions(store: Store, name: str) -> int:
+    """How many definitions ``find_definition`` matches, with no fetch limit."""
+    placeholders = ", ".join("?" for _ in _DEFINITION_KINDS)
+    row = store.connection.execute(
+        "SELECT COUNT(*) FROM symbols s"
+        f" WHERE (s.name = ? OR s.qualified_name = ?) AND s.kind IN ({placeholders})",
+        (name, name, *_DEFINITION_KINDS),
+    ).fetchone()
+    return row[0]
+
+
+def count_references(store: Store, name: str) -> int:
+    """How many usages ``find_references`` matches, with no fetch limit."""
+    bare = name.rsplit(".", maxsplit=1)[-1]
+    definition_ids = [row.id for row in find_definition(store, name)]
+    id_placeholders = ", ".join("?" for _ in definition_ids) or "NULL"
+    row = store.connection.execute(
+        "SELECT COUNT(*) FROM refs r"
+        f" WHERE r.resolved_symbol_id IN ({id_placeholders})"
+        " OR (r.name = ? AND r.resolved_symbol_id IS NULL)",
+        (*definition_ids, bare),
+    ).fetchone()
+    return row[0]
+
+
 def find_references(store: Store, name: str, limit: int = 200) -> list[ReferenceRow]:
     """Usage sites for *name*: resolved hits first, then unresolved name matches.
 
