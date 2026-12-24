@@ -133,6 +133,19 @@ subprocess over stdio (the same mechanism as
 repository. Note that 0.1.0a1 predates ADR-014/015/016: re-indexing and
 `serve` on a large repository are slow in that release.
 
+**0.1.0a3 (published 2026-12-24).** Tag `v0.1.0a3` on 006bf7d; the release
+workflow re-ran lint and the suite, built, and published by trusted
+publishing. 0.1.0a2 was tagged but never published (its approval expired),
+so PyPI holds 0.1.0a1 and 0.1.0a3. Installed from PyPI in an isolated
+environment with a redirected cache (`uvx --isolated cidx@0.1.0a3`):
+`--version` → `cidx 0.1.0a3`; `index` and `check` (no drift) on a scratch
+repository; `query 'Repo.save()'` → `pkg/app.py:2-3` (line span, call syntax
+accepted); `query pkg.app.validate` → `pkg/app.py:6-7` (import-style path);
+`scripts/mcp_smoke.py --command "uvx --isolated cidx@0.1.0a3"` → five tools
+registered and answering. CI for 006bf7d: eight of nine jobs passed; the
+ninth (macOS, Python 3.12) was never assigned a runner by GitHub in two
+attempts, so that one combination is untested for this commit.
+
 ## TypeScript on a real repository (zod, cidx 35899c1)
 
 `colinhacks/zod` at 59bbc03 (511 TypeScript files): `cidx index` → 522
