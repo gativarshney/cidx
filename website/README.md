@@ -69,6 +69,8 @@ Nothing shown as output is typed by hand.
   official MCP TypeScript client, and reads the index cidx built. Each file
   records the cidx version, repository, commit, machine, and date.
 - `src/data/cli.json` is written by `scripts/gen-cli.mjs` from `cidx --help`.
+  The `Website` workflow regenerates it and fails if the committed file
+  differs, so the CLI reference cannot drift.
 - `src/data/verification.ts` repeats numbers from `docs/verification.md`.
   Change that file first, then this one. Every measurement the site states
   must appear there.

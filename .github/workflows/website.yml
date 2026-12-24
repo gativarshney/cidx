@@ -1,0 +1,64 @@
+name: Website
+
+# Keeps the site honest: the CLI reference must match what `cidx --help`
+# prints today, and the site must type-check and build. Deployment itself is
+# done by Vercel's GitHub integration (see website/README.md).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - "src/cidx/cli.py"
+      - "pyproject.toml"
+      - ".github/workflows/website.yml"
+  pull_request:
+    paths:
+      - "website/**"
+      - "src/cidx/cli.py"
+      - "pyproject.toml"
+      - ".github/workflows/website.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install cidx from this commit
+        working-directory: .
+        run: python -m pip install .
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - name: Install site dependencies
+        run: npm ci
+
+      - name: CLI reference matches cidx --help
+        run: |
+          npm run gen:cli
+          git diff --exit-code -- src/data/cli.json || {
+            echo "::error::website/src/data/cli.json is stale. Run 'npm run gen:cli' in website/ and commit the result."
+            exit 1
+          }
+
+      - name: Type-check
+        run: npm run check
+
+      - name: Build
+        run: npm run build
