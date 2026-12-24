@@ -18,7 +18,7 @@ import {
 	Vector3,
 	WebGLRenderer,
 } from 'three';
-import { edges, nodes } from './index-data';
+import { edges, location, nodes } from './index-data';
 
 const LABELS = 14;
 const PULSES = 64;
@@ -299,7 +299,7 @@ export function mountGraph(host: HTMLElement): GraphController {
 				const node = nodes[index];
 				label.textContent = node.name;
 				const detail = document.createElement('small');
-				detail.textContent = `${node.kind} · ${node.path}:${node.line} · ${node.refs} refs`;
+				detail.textContent = `${node.kind} · ${location(node)} · ${node.refs} refs`;
 				label.append(detail);
 			} else {
 				label.textContent = nodes[index].name;
@@ -515,7 +515,7 @@ export function mountGraph(host: HTMLElement): GraphController {
 		const node = nodes[index];
 		tooltip.querySelector('[data-name]')!.textContent = node.name;
 		tooltip.querySelector('[data-kind]')!.textContent = node.kind;
-		tooltip.querySelector('[data-loc]')!.textContent = `${node.path}:${node.line}`;
+		tooltip.querySelector('[data-loc]')!.textContent = location(node);
 		tooltip.querySelector('[data-inbound]')!.textContent =
 			`${node.refs} resolved reference${node.refs === 1 ? '' : 's'} · click to inspect`;
 		tooltip.hidden = false;

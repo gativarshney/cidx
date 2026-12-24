@@ -12,8 +12,9 @@ const cost = (line: string) => Math.max(1, Math.floor(line.length / 4));
 		<p class="eyebrow">Try it</p>
 		<h3>Drag the token budget.</h3>
 		<p>
-			cidx keeps whole rows until the next one would not fit, then marks the answer truncated. A
-			real <code>find_references("{budget.name}")</code> answer, trimmed by the same rule.
+			cidx keeps whole rows until the next one would not fit, then reports the true number of
+			matches. A real <code>find_references("{budget.name}")</code> answer, trimmed by the same
+			rule. Tokens are estimated as characters / 4.
 		</p>
 
 		<label class="slider">
@@ -30,14 +31,14 @@ const cost = (line: string) => Math.max(1, Math.floor(line.length / 4));
 		<dl class="stats">
 			<div>
 				<dt>rows returned</dt>
-				<dd><span data-budget-rows></span> of {budget.total}</dd>
+				<dd><span data-budget-rows></span> of {budget.total} matches</dd>
 			</div>
 			<div>
 				<dt>tokens used</dt>
 				<dd>~<span data-budget-spent></span></dd>
 			</div>
 		</dl>
-		<p class="verified">Verified against the real server at max_tokens {budget.verifiedAt.join(' and ')}.</p>
+		<p class="verified">Verified against the real server at max_tokens {budget.verifiedAt.join(', ')}.</p>
 	</div>
 
 	<div class="response" aria-live="off">

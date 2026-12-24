@@ -45,9 +45,9 @@ const stages = [
 		id: 'answer',
 		label: 'Answer',
 		tech: 'rank, budget, MCP',
-		what: 'Five read-only MCP tools. Search is ranked; every answer is trimmed to about 700 tokens and stamped with the index age.',
+		what: 'Five read-only MCP tools. Each definition is cited as a line span, so the agent reads only those lines. Every answer is trimmed to about 700 tokens and stamped with the index age.',
 		why: 'Read-only tools cannot change or run your code. Every miss recommends grep.',
-		facts: ['5 tools, all read-only', '~700 tokens per answer', 'truncation marker + index_age_ms'],
+		facts: ['5 tools, all read-only', '~700 tokens per answer', 'true match counts', 'index_age_ms'],
 	},
 ];
 ---
@@ -71,7 +71,7 @@ const stages = [
 		<span class="wire" aria-hidden="true"><i style="animation-delay: 1.75s"></i></span>
 		<div class="source" aria-hidden="true">
 			<span>your agent</span>
-			<small>path:line answers</small>
+			<small>path:start-end answers</small>
 		</div>
 	</div>
 

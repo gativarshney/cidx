@@ -14,7 +14,6 @@ const shell = (entry: { command: string; output: string }): Step => ({
 	text: entry.command, // shown exactly as it was run
 	output: entry.output,
 });
-const samples = demo.live.samplesMs;
 
 const scenes: { id: string; label: string; caption: string; steps: Step[] }[] = [
 	{
@@ -26,8 +25,8 @@ const scenes: { id: string; label: string; caption: string; steps: Step[] }[] = 
 	{
 		id: 'define',
 		label: 'Definitions',
-		caption: 'Exact match first, then ranked fuzzy search.',
-		steps: [shell(demo.cli.definition), shell(demo.cli.fuzzy)],
+		caption: 'Answers cite the line span of the definition. Names are accepted the way you would write them.',
+		steps: [shell(demo.cli.definition), shell(demo.cli.callSyntax), shell(demo.cli.importPath)],
 	},
 	{
 		id: 'refs',
@@ -44,7 +43,7 @@ const scenes: { id: string; label: string; caption: string; steps: Step[] }[] = 
 	{
 		id: 'live',
 		label: 'Live edit',
-		caption: `${demo.live.medianMs} ms from save to queryable (median of ${samples.length} saves).`,
+		caption: 'The watcher re-indexes the saved file. The next call sees the new function.',
 		steps: [
 			{ kind: 'note', text: '# cidx serve is running, started by the MCP client' },
 			{ kind: 'note', text: '# you save src/click/utils.py with one new line: def live_demo_symbol(): pass' },
@@ -52,7 +51,6 @@ const scenes: { id: string; label: string; caption: string; steps: Step[] }[] = 
 				kind: 'agent',
 				text: 'find_definition("live_demo_symbol")',
 				output: demo.live.after.text,
-				meta: `answered ${demo.live.medianMs} ms after the save`,
 			},
 			shell(demo.live.check),
 		],

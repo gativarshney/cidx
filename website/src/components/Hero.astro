@@ -2,7 +2,7 @@
 import CopyButton from './CopyButton.astro';
 import graph from '../data/graph.json';
 import demo from '../data/demo.json';
-import { nodes, search } from '../scripts/index-data';
+import { location, nodes, search } from '../scripts/index-data';
 import { href, liveMeta, PYPI_URL, REPO_URL, sourceVersion } from '../util/site';
 import { formatNumber } from '../util/tint';
 
@@ -65,7 +65,7 @@ const readyStatus = `${formatNumber(counts.files)} files · ${formatNumber(count
 			</h1>
 			<p class="sub rise" style="--i: 2">
 				Symbols and references from your repo, fresh on every save, served to your agent over MCP
-				as <code>path:line</code> answers of about 700 tokens. No API keys, no cloud.
+				as <code>path:start-end</code> answers of about 700 tokens. No API keys, no cloud.
 			</p>
 
 			<div class="install rise" style="--i: 3" data-install>
@@ -124,7 +124,7 @@ const readyStatus = `${formatNumber(counts.files)} files · ${formatNumber(count
 					<li role="option" data-node={index} aria-selected={position === 0 ? 'true' : 'false'}>
 						<strong>{nodes[index].name}</strong>
 						<span class="t-kind">{nodes[index].kind}</span>
-						<span class="t-loc">{nodes[index].path}:{nodes[index].line}</span>
+						<span class="t-loc">{location(nodes[index])}</span>
 					</li>
 				))}
 			</ul>

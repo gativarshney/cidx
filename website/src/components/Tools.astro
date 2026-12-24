@@ -30,10 +30,11 @@ const tools = [
 		<p class="ask">Every response</p>
 		<h3>The same contract</h3>
 		<ul>
-			<li><code>path:line</code> and a signature, never file bodies</li>
+			<li><code>path:start-end</code> and a signature, never file bodies</li>
 			<li><code>max_tokens</code> budget, default 700</li>
-			<li><code>truncated: true, total_matches: N</code> when cut</li>
+			<li><code>truncated: true, total_matches: N</code> when cut, N being the true count</li>
 			<li><code>index_age_ms</code> freshness stamp</li>
+			<li>a note when a cited file changed on disk</li>
 			<li>on a miss: says so, recommends grep</li>
 		</ul>
 	</li>

@@ -1,21 +1,27 @@
 ---
 import CopyButton from './CopyButton.astro';
 import demo from '../data/demo.json';
+import { claudeCode } from '../data/verification';
 
-const config = (command: string, args: string[]) =>
-	JSON.stringify({ mcpServers: { cidx: { command, args } } }, null, 2);
+const json = JSON.stringify(
+	{ mcpServers: { cidx: { command: 'uvx', args: ['cidx', 'serve', '--repo', '/absolute/path/to/repo'] } } },
+	null,
+	2,
+);
 const variants = [
 	{
-		id: 'uvx',
-		label: 'uvx',
-		note: 'Nothing to install first.',
-		code: config('uvx', ['cidx', 'serve', '--repo', '/absolute/path/to/repo']),
+		id: 'claude-code',
+		label: 'Claude Code',
+		file: 'run in your project folder',
+		note: `No path needed: cidx indexes the folder it is started in. Verified with Claude Code ${claudeCode.version} on ${claudeCode.os}.`,
+		code: 'claude mcp add cidx -- uvx cidx serve',
 	},
 	{
-		id: 'path',
-		label: 'pip install',
-		note: 'After pip install cidx.',
-		code: config('cidx', ['serve', '--repo', '/absolute/path/to/repo']),
+		id: 'other',
+		label: 'Other MCP clients',
+		file: 'mcp config',
+		note: 'The generic stdio form, with your repository as an absolute path. Only Claude Code has been tested.',
+		code: json,
 	},
 ];
 const toolNames = demo.mcp.tools.map((tool) => tool.name);
@@ -39,13 +45,13 @@ const exchanges = [
 					</button>
 				))}
 			</div>
-			<span class="file">mcp config</span>
 		</div>
 		{variants.map((variant, index) => (
 			<div class="panel" role="tabpanel" id={`connect-${variant.id}`} aria-labelledby={`connect-tab-${variant.id}`} hidden={index !== 0}>
+				<p class="file">{variant.file}</p>
 				<div class="code">
 					<pre><code>{variant.code}</code></pre>
-					<CopyButton text={variant.code} label="Copy MCP configuration" />
+					<CopyButton text={variant.code} label={`Copy: ${variant.label}`} />
 				</div>
 				<p class="note">{variant.note}</p>
 			</div>
@@ -56,8 +62,8 @@ const exchanges = [
 		<li data-reveal>
 			<span class="n">1</span>
 			<div>
-				<h3>Paste the block</h3>
-				<p>Use your repo's absolute path. On Windows, forward slashes: <code>C:/code/myrepo</code>.</p>
+				<h3>Add the server</h3>
+				<p>Claude Code: one command, run from your project folder. Other clients: the JSON block.</p>
 			</div>
 		</li>
 		<li data-reveal style="transition-delay: 80ms">
@@ -202,8 +208,11 @@ const exchanges = [
 	}
 
 	.file {
+		padding: 0.9rem 1.25rem 0;
 		font-family: var(--font-mono);
 		font-size: 0.7rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
 		color: var(--muted);
 	}
 

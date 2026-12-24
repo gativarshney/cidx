@@ -3,7 +3,7 @@
 // src/data/graph.json; it is a demonstration of the index, not cidx itself.
 
 import type { GraphController } from './graph';
-import { nodes, search } from './index-data';
+import { location, nodes, search } from './index-data';
 
 const AUTO_QUERIES = ['echo', 'Context', 'pass_context', 'Group', 'option', 'ParamType'];
 const RESULT_LIMIT = 3;
@@ -51,7 +51,7 @@ export async function mountExplorer(hero: HTMLElement): Promise<void> {
 			? results
 					.map((index) => {
 						const node = nodes[index];
-						return `<li role="option" data-node="${index}" aria-selected="false"><strong>${escapeHtml(node.name)}</strong><span class="t-kind">${node.kind}</span><span class="t-loc">${escapeHtml(node.path)}:${node.line}</span></li>`;
+						return `<li role="option" data-node="${index}" aria-selected="false"><strong>${escapeHtml(node.name)}</strong><span class="t-kind">${node.kind}</span><span class="t-loc">${escapeHtml(location(node))}</span></li>`;
 					})
 					.join('')
 			: `<li class="empty">${query.trim() ? `No match among the ${nodes.length} definitions shown here.` : 'Type a function or class name.'}</li>`;

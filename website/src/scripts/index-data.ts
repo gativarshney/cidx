@@ -8,6 +8,8 @@ export interface IndexNode {
 	kind: string;
 	path: string;
 	line: number;
+	/** Last line of the definition. */
+	end: number;
 	signature: string | null;
 	/** References from inside another indexed definition (the graph's edges). */
 	inbound: number;
@@ -27,6 +29,7 @@ export const nodes: IndexNode[] = (graph.nodes as any[]).map((node) => ({
 	kind: node.kind,
 	path: files[node.file],
 	line: node.line,
+	end: node.end,
 	signature: node.sig,
 	inbound: node.inbound,
 	refs: node.refs,
@@ -38,6 +41,10 @@ export const nodes: IndexNode[] = (graph.nodes as any[]).map((node) => ({
 	file: node.file,
 	p: node.p,
 }));
+
+/** `path:start-end`, the way cidx cites a definition; one number for a one-line definition. */
+export const location = (node: IndexNode) =>
+	`${node.path}:${node.end > node.line ? `${node.line}-${node.end}` : node.line}`;
 
 /** [source node, target node, reference count, confidence code] */
 export const edges = graph.edges as number[][];

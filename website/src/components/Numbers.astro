@@ -1,39 +1,38 @@
 ---
-import demo from '../data/demo.json';
-import graph from '../data/graph.json';
-import { django, tests } from '../data/verification';
+// Every number here is repeated from docs/verification.md through
+// src/data/verification.ts.
+import { django, indexing, queries, saves, SOURCE, spans, TARGET_QUERY_MS, tests } from '../data/verification';
 import { REPO_URL } from '../util/site';
 import { formatNumber } from '../util/tint';
 
 const scaleMax = 150;
-const indexSeconds = demo.cli.index.output.match(/in ([\d.]+)s/)?.[1];
 const tiles = [
 	{
-		count: django.coldIndexSeconds,
+		count: indexing.coldWarmCacheSeconds,
 		decimals: 1,
 		unit: ' s',
 		label: 'to index Django',
-		detail: `${formatNumber(django.files)} files, ${formatNumber(django.symbols)} symbols`,
+		detail: `${formatNumber(django.files)} files, ${formatNumber(django.symbols)} symbols. Warm file cache; ${Math.round(indexing.coldColdCacheSeconds[0])} to ${Math.round(indexing.coldColdCacheSeconds[1])} s cold.`,
 	},
 	{
-		count: Number(indexSeconds),
+		count: saves.isolatedSeconds,
 		decimals: 2,
 		unit: ' s',
-		label: 'to index click',
-		detail: `${graph.counts.files} files, ${formatNumber(graph.counts.symbols)} symbols`,
+		label: 'save to queryable on Django',
+		detail: `One isolated save. Back to back: ${saves.backToBackP50Seconds} s.`,
 	},
 	{
-		count: demo.live.medianMs,
+		count: spans.spanMedianTokens,
 		decimals: 0,
-		unit: ' ms',
-		label: 'save to queryable on click',
-		detail: `Django: ${django.saveIsolatedSeconds} s isolated, ${django.saveBackToBackSeconds} s back to back`,
+		unit: ' tokens',
+		label: 'median cited span',
+		detail: `Against ${formatNumber(spans.fileMedianTokens)} for the whole file. Estimated as characters / 4.`,
 	},
 	{
 		count: tests.count,
 		decimals: 0,
 		unit: '',
-		label: 'tests, green on 3 OSes',
+		label: 'tests',
 		detail: 'Including the property-based convergence suite',
 	},
 ];
@@ -53,17 +52,17 @@ const tiles = [
 	<figure class="chart" data-reveal>
 		<figcaption>
 			<h3>Query latency on Django, p95</h3>
-			<p>60 samples each.</p>
+			<p>60 samples each. Target: {TARGET_QUERY_MS} ms.</p>
 		</figcaption>
-		<div class="plot" role="img" aria-label={`Bar chart of p95 query latency on Django. ${django.queries.map((query) => `${query.name} ${query.p95} milliseconds`).join(', ')}. Target ${django.targetQueryMs} milliseconds.`}>
+		<div class="plot" role="img" aria-label={`Bar chart of p95 query latency on Django. ${queries.map((query) => `${query.name} ${query.p95} milliseconds`).join(', ')}. Target ${TARGET_QUERY_MS} milliseconds.`}>
 			<span class="overlay" aria-hidden="true">
-				<span class="target" style={`left: ${(django.targetQueryMs / scaleMax) * 100}%`}><em>{django.targetQueryMs} ms target</em></span>
+				<span class="target" style={`left: ${(TARGET_QUERY_MS / scaleMax) * 100}%`}><em>{TARGET_QUERY_MS} ms target</em></span>
 			</span>
-			{django.queries.map((query) => (
+			{queries.map((query) => (
 				<div class="row">
 					<span class="name">{query.name}</span>
 					<span class="track">
-						<i class={query.p95 > django.targetQueryMs ? 'over' : 'under'} style={`width: ${Math.max((query.p95 / scaleMax) * 100, 0.6)}%`}></i>
+						<i class={query.p95 > TARGET_QUERY_MS ? 'over' : 'under'} style={`width: ${Math.max((query.p95 / scaleMax) * 100, 0.6)}%`}></i>
 					</span>
 					<span class="value">{query.p95} ms</span>
 				</div>
@@ -73,9 +72,9 @@ const tiles = [
 	</figure>
 
 	<p class="source">
-		{django.repository}@{django.commit.slice(0, 7)}, {django.measured}, {django.machine}:{' '}
-		<a href={`${REPO_URL}/blob/main/${django.source}`}>{django.source}</a>. click: {demo.provenance.captured},{' '}
-		{demo.provenance.cidx}, {demo.provenance.machine.cpu}.
+		{django.repository}@{django.commit.slice(0, 7)}, {django.machine}. Indexing and saves measured
+		{indexing.measured}; spans and three of the query latencies {spans.measured}. Commands:{' '}
+		<a href={`${REPO_URL}/blob/main/${SOURCE}`}>{SOURCE}</a>.
 	</p>
 </div>
 
@@ -110,6 +109,15 @@ const tiles = [
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
 		color: var(--accent);
+	}
+
+	.tiles strong span {
+		display: inline;
+		margin: 0;
+		font: inherit;
+		letter-spacing: inherit;
+		text-transform: none;
+		color: inherit;
 	}
 
 	.tiles p {

@@ -1,0 +1,106 @@
+---
+// Mirrors the README section "When it helps, and when it doesn't".
+const groups = [
+	{
+		tone: 'yes',
+		title: 'Helps most',
+		items: [
+			'Large repositories',
+			'Common names such as save',
+			'Definitions grep cannot recognize, such as assignments',
+			'Orienting in unfamiliar code with repo_map',
+		],
+	},
+	{
+		tone: 'little',
+		title: 'Helps little',
+		items: ['Small repositories', 'Unique names, where one grep is already enough'],
+	},
+	{
+		tone: 'no',
+		title: 'Use something else',
+		items: [
+			'Free-text search in strings, comments or config: use grep',
+			'Type-aware references for method calls: use a language server',
+		],
+	},
+];
+---
+
+<ul class="when">
+	{groups.map((group, index) => (
+		<li class={group.tone} data-reveal data-glow style={`transition-delay: ${index * 70}ms`}>
+			<h3>{group.title}</h3>
+			<ul>
+				{group.items.map((item) => <li>{item}</li>)}
+			</ul>
+		</li>
+	))}
+</ul>
+
+<style>
+	.when {
+		display: grid;
+		grid-template-columns: 1.3fr 1fr 1.2fr;
+		gap: 1rem;
+	}
+
+	.when > li {
+		padding: 1.25rem;
+		border: 1px solid var(--line);
+		border-top: 2px solid var(--muted);
+		border-radius: 16px;
+		background: var(--bg-raised);
+	}
+
+	.when > li.yes {
+		border-top-color: var(--exact);
+	}
+
+	.when > li.no {
+		border-top-color: var(--name-only);
+	}
+
+	h3 {
+		font-size: 1rem;
+		font-weight: 600;
+	}
+
+	ul ul {
+		display: grid;
+		gap: 0.45rem;
+		margin-top: 0.8rem;
+		font-size: 0.92rem;
+		color: var(--text-soft);
+	}
+
+	ul ul li {
+		position: relative;
+		padding-left: 1rem;
+	}
+
+	ul ul li::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 0.6em;
+		width: 5px;
+		height: 5px;
+		border-radius: 50%;
+		background: var(--muted);
+	}
+
+	.yes ul li::before {
+		background: var(--exact);
+	}
+
+	.no ul li::before {
+		background: var(--name-only);
+	}
+
+	@media (max-width: 860px) {
+		.when {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>

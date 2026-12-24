@@ -1,9 +1,9 @@
 {
 	"provenance": {
-		"cidx": "cidx 0.1.0a2",
+		"cidx": "cidx 0.1.0a3",
 		"repository": "pallets/click",
 		"commit": "00e592cea702e0b2caa0dee42489fdb1c22cd845",
-		"captured": "2026-10-01",
+		"captured": "2026-12-24",
 		"machine": {
 			"os": "Windows_NT 10.0.26300",
 			"cpu": "12th Gen Intel(R) Core(TM) i5-12500H",
@@ -17,80 +17,196 @@
 			"command": "cidx --help",
 			"output": "usage: cidx [-h] [--version] {index,query,stats,check,serve} ...\n\nZero-config local code index for AI coding agents.\n\npositional arguments:\n  {index,query,stats,check,serve}\n    index               build or refresh the index for a repository\n    query               look up definitions, references, outlines, or the repo\n                        map\n    stats               show index size and location\n    check               verify the index exactly matches a cold rebuild\n    serve               run the MCP server over stdio, keeping the index fresh\n\noptions:\n  -h, --help            show this help message and exit\n  --version             show program's version number and exit",
 			"exit": 0,
-			"ms": 263
+			"ms": 487
 		},
 		"index": {
 			"command": "cidx index --repo .",
-			"output": "indexed 78 files (0 skipped as too large, 0 unreadable, 0 removed as stale) -> 2909 symbols, 6675 refs in 0.95s\nindex: C:\\Users\\gativ\\AppData\\Local\\cidx\\c3d04c84175c922f\\index.db",
+			"output": "indexed 78 files (0 skipped as too large, 0 unreadable, 0 removed as stale) -> 2909 symbols, 6675 refs in 2.77s\nindex: C:\\Users\\gativ\\AppData\\Local\\cidx\\069826519d7259db\\index.db",
 			"exit": 0,
-			"ms": 1165
+			"ms": 3309
 		},
 		"stats": {
 			"command": "cidx stats --repo .",
-			"output": "files: 78  symbols: 2909  refs: 6675\nindex: C:\\Users\\gativ\\AppData\\Local\\cidx\\c3d04c84175c922f\\index.db",
+			"output": "files: 78  symbols: 2909  refs: 6675\nindex: C:\\Users\\gativ\\AppData\\Local\\cidx\\069826519d7259db\\index.db",
 			"exit": 0,
-			"ms": 263
+			"ms": 669
 		},
 		"definition": {
 			"command": "cidx query Context --repo .",
-			"output": "Context  class  src/click/core.py:208  class Context",
+			"output": "Context  class  src/click/core.py:208-956  class Context",
 			"exit": 0,
-			"ms": 226
+			"ms": 591
 		},
 		"qualified": {
 			"command": "cidx query Context.invoke --repo .",
-			"output": "Context.invoke  method  src/click/core.py:850  def invoke( self, callback: t.Callable[..., V], /, *args: t.Any, **kwargs: t.Any ) -> V\nContext.invoke  method  src/click/core.py:855  def invoke(self, callback: Command, /, *args: t.Any, **kwargs: t.Any) -> t.Any\nContext.invoke  method  src/click/core.py:857  def invoke( self, callback: Command | t.Callable[..., V], /, *args: t.Any, **kwargs: t.Any ) -> t.Any | V",
+			"output": "Context.invoke  method  src/click/core.py:850-852  def invoke( self, callback: t.Callable[..., V], /, *args: t.Any, **kwargs: t.Any ) -> V\nContext.invoke  method  src/click/core.py:855  def invoke(self, callback: Command, /, *args: t.Any, **kwargs: t.Any) -> t.Any\nContext.invoke  method  src/click/core.py:857-910  def invoke( self, callback: Command | t.Callable[..., V], /, *args: t.Any, **kwargs: t.Any ) -> t.Any | V",
 			"exit": 0,
-			"ms": 236
+			"ms": 616
 		},
 		"fuzzy": {
 			"command": "cidx query pass_cont --repo .",
-			"output": "pass_context  function  src/click/decorators.py:28  def pass_context(f: t.Callable[te.Concatenate[Context, P], R]) -> t.Callable[P, R]\npass_context  import  src/click/__init__.py:26  .decorators.pass_context\npass_context.new_func  function  src/click/decorators.py:33  def new_func(*args: P.args, **kwargs: P.kwargs) -> R",
+			"output": "pass_context  function  src/click/decorators.py:28-36  def pass_context(f: t.Callable[te.Concatenate[Context, P], R]) -> t.Callable[P, R]\npass_context  import  src/click/__init__.py:26  .decorators.pass_context\npass_context.new_func  function  src/click/decorators.py:33-34  def new_func(*args: P.args, **kwargs: P.kwargs) -> R",
 			"exit": 0,
-			"ms": 228
+			"ms": 635
 		},
 		"references": {
 			"command": "cidx query echo --references --limit 8 --repo .",
 			"output": "src/click/_termui_impl.py:264  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/_termui_impl.py:299  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/core.py:1405  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/core.py:1557  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/core.py:1587  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/core.py:2767  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/decorators.py:544  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/decorators.py:589  echo  [import]  -> echo (src/click/utils.py)",
 			"exit": 0,
-			"ms": 225
+			"ms": 666
 		},
 		"outline": {
 			"command": "cidx query src/click/globals.py --outline --repo .",
-			"output": "    3  t  import  typing\n    4  local  import  threading.local\n    7  Context  import  .core.Context\n    9  _local  const  _local\n   13  get_current_context  function  def get_current_context(silent: t.Literal[False] = False) -> Context\n   17  get_current_context  function  def get_current_context(silent: bool = ...) -> Context | None\n   20  get_current_context  function  def get_current_context(silent: bool = False) -> Context | None\n   44  push_context  function  def push_context(ctx: Context) -> None\n   49  pop_context  function  def pop_context() -> None\n   54  resolve_color_default  function  def resolve_color_default(color: bool | None = None) -> bool | None",
+			"output": "        3  t  import  typing\n        4  local  import  threading.local\n        7  Context  import  .core.Context\n        9  _local  const  _local\n       13  get_current_context  function  def get_current_context(silent: t.Literal[False] = False) -> Context\n       17  get_current_context  function  def get_current_context(silent: bool = ...) -> Context | None\n    20-41  get_current_context  function  def get_current_context(silent: bool = False) -> Context | None\n    44-46  push_context  function  def push_context(ctx: Context) -> None\n    49-51  pop_context  function  def pop_context() -> None\n    54-67  resolve_color_default  function  def resolve_color_default(color: bool | None = None) -> bool | None",
 			"exit": 0,
-			"ms": 237
+			"ms": 789
 		},
 		"repoMap": {
 			"command": "cidx query --repo-map --limit 5 --repo .",
 			"output": "src/click/decorators.py  (python, 55 symbols, 453 inbound)  P, R, T, _AnyCallable, FC, pass_context, pass_obj, make_pass_decorator, pass_meta_key, CmdType\nsrc/click/core.py  (python, 308 symbols, 388 inbound)  F, V, _HELP_OPTION_STORAGE_NAME, _complete_visible_commands, _check_nested_chain, _format_deprecated_label, _format_deprecated_suffix, batch, augment_usage_errors, iter_params_for_processing\nsrc/click/exceptions.py  (python, 65 symbols, 206 inbound)  _join_param_hints, _format_possibilities, ClickException, UsageError, BadParameter, MissingParameter, NoSuchOption, NoSuchCommand, BadOptionUsage, BadArgumentUsage\nsrc/click/types.py  (python, 206 symbols, 197 inbound)  _ValueT, _ValueT_contra, _ValueT_co, _InputT_contra, _FloatValueT, _FloatValueT_co, ParamTypeInfoDict, ParamType, CompositeParamType, FuncParamTypeInfoDict\nsrc/click/testing.py  (python, 91 symbols, 113 inbound)  CaptureMode, ExceptionInfo, EchoingStdin, _pause_echo, _FDCapture, BytesIOCopy, StreamMixer, _NamedTextIOWrapper, make_input_stream, Result",
 			"exit": 0,
-			"ms": 233
+			"ms": 745
 		},
 		"json": {
 			"command": "cidx query Context --json --repo .",
-			"output": "[{\"id\": 528, \"name\": \"Context\", \"qualified_name\": \"Context\", \"kind\": \"class\", \"path\": \"src/click/core.py\", \"start_line\": 208, \"end_line\": 956, \"signature\": \"class Context\"}]",
+			"output": "[{\"id\": 20957, \"name\": \"Context\", \"qualified_name\": \"Context\", \"kind\": \"class\", \"path\": \"src/click/core.py\", \"start_line\": 208, \"end_line\": 956, \"signature\": \"class Context\"}]",
 			"exit": 0,
-			"ms": 221
+			"ms": 778
 		},
 		"miss": {
 			"command": "cidx query no_such_symbol --repo .",
 			"output": "no matches for 'no_such_symbol'; try grep as a fallback",
 			"exit": 0,
-			"ms": 300
+			"ms": 820
 		},
 		"check": {
 			"command": "cidx check --repo .",
 			"output": "no drift: the index matches a cold rebuild",
 			"exit": 0,
-			"ms": 907
+			"ms": 2165
+		},
+		"version": {
+			"command": "cidx --version",
+			"output": "cidx 0.1.0a3",
+			"exit": 0,
+			"ms": 731
+		},
+		"limit": {
+			"command": "cidx query echo --references --limit 3 --repo .",
+			"output": "src/click/_termui_impl.py:264  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/_termui_impl.py:299  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/core.py:1405  echo  [import]  -> echo (src/click/utils.py)",
+			"exit": 0,
+			"ms": 515
+		},
+		"indexJson": {
+			"command": "cidx index --json --repo .",
+			"output": "{\"indexed\": 78, \"skipped_large\": 0, \"failed\": 0, \"removed\": 0, \"symbols\": 2909, \"refs\": 6675, \"seconds\": 1.876, \"db\": \"C:\\\\Users\\\\gativ\\\\AppData\\\\Local\\\\cidx\\\\069826519d7259db\\\\index.db\"}",
+			"exit": 0,
+			"ms": 2491
+		},
+		"statsJson": {
+			"command": "cidx stats --json --repo .",
+			"output": "{\"files\": 78, \"symbols\": 2909, \"refs\": 6675, \"db\": \"C:\\\\Users\\\\gativ\\\\AppData\\\\Local\\\\cidx\\\\069826519d7259db\\\\index.db\"}",
+			"exit": 0,
+			"ms": 588
+		},
+		"checkJson": {
+			"command": "cidx check --json --repo .",
+			"output": "[]",
+			"exit": 0,
+			"ms": 1814
+		},
+		"referencesJson": {
+			"command": "cidx query echo --references --limit 2 --json --repo .",
+			"output": "[{\"path\": \"src/click/_termui_impl.py\", \"line\": 264, \"name\": \"echo\", \"confidence\": \"import\", \"resolved_path\": \"src/click/utils.py\", \"resolved_qualified_name\": \"echo\"}, {\"path\": \"src/click/_termui_impl.py\", \"line\": 299, \"name\": \"echo\", \"confidence\": \"import\", \"resolved_path\": \"src/click/utils.py\", \"resolved_qualified_name\": \"echo\"}]",
+			"exit": 0,
+			"ms": 829
+		},
+		"outlineJson": {
+			"command": "cidx query src/click/globals.py --outline --json --repo .",
+			"output": "[{\"name\": \"t\", \"qualified_name\": \"t\", \"kind\": \"import\", \"start_line\": 3, \"end_line\": 3, \"signature\": \"typing\", \"parent\": null}, {\"name\": \"local\", \"qualified_name\": \"local\", \"kind\": \"import\", \"start_line\": 4, \"end_line\": 4, \"signature\": \"threading.local\", \"parent\": null}, {\"name\": \"Context\", \"qualified_name\": \"Context\", \"kind\": \"import\", \"start_line\": 7, \"end_line\": 7, \"signature\": \".core.Context\", \"parent\": null}, {\"name\": \"_local\", \"qualified_name\": \"_local\", \"kind\": \"const\", \"start_line\": 9, \"end_line\": 9, \"signature\": null, \"parent\": null}, {\"name\": \"get_current_context\", \"qualified_name\": \"get_current_context\", \"kind\": \"function\", \"start_line\": 13, \"end_line\": 13, \"signature\": \"def get_current_context(silent: t.Literal[False] = False) -> Context\", \"parent\": null}, {\"name\": \"get_current_context\", \"qualified_name\": \"get_current_context\", \"kind\": \"function\", \"start_line\": 17, \"end_line\": 17, \"signature\": \"def get_current_context(silent: bool = ...) -> Context | None\", \"parent\": null}, {\"name\": \"get_current_context\", \"qualified_name\": \"get_current_context\", \"kind\": \"function\", \"start_line\": 20, \"end_line\": 41, \"signature\": \"def get_current_context(silent: bool = False) -> Context | None\", \"parent\": null}, {\"name\": \"push_context\", \"qualified_name\": \"push_context\", \"kind\": \"function\", \"start_line\": 44, \"end_line\": 46, \"signature\": \"def push_context(ctx: Context) -> None\", \"parent\": null}, {\"name\": \"pop_context\", \"qualified_name\": \"pop_context\", \"kind\": \"function\", \"start_line\": 49, \"end_line\": 51, \"signature\": \"def pop_context() -> None\", \"parent\": null}, {\"name\": \"resolve_color_default\", \"qualified_name\": \"resolve_color_default\", \"kind\": \"function\", \"start_line\": 54, \"end_line\": 67, \"signature\": \"def resolve_color_default(color: bool | None = None) -> bool | None\", \"parent\": null}]",
+			"exit": 0,
+			"ms": 701
+		},
+		"repoMapJson": {
+			"command": "cidx query --repo-map --limit 1 --json --repo .",
+			"output": "[{\"path\": \"src/click/decorators.py\", \"language\": \"python\", \"symbol_count\": 55, \"incoming_refs\": 453, \"top_symbols\": [\"P\", \"R\", \"T\", \"_AnyCallable\", \"FC\", \"pass_context\", \"pass_obj\", \"make_pass_decorator\", \"pass_meta_key\", \"CmdType\"]}]",
+			"exit": 0,
+			"ms": 1098
+		},
+		"missReferences": {
+			"command": "cidx query no_such_symbol --references --repo .",
+			"output": "no references to 'no_such_symbol'; try grep as a fallback",
+			"exit": 0,
+			"ms": 808
+		},
+		"missOutline": {
+			"command": "cidx query no/such/file.py --outline --repo .",
+			"output": "no symbols for 'no/such/file.py'; is the path repo-relative?",
+			"exit": 0,
+			"ms": 756
+		},
+		"callSyntax": {
+			"command": "cidx query Context.invoke() --repo .",
+			"output": "Context.invoke  method  src/click/core.py:850-852  def invoke( self, callback: t.Callable[..., V], /, *args: t.Any, **kwargs: t.Any ) -> V\nContext.invoke  method  src/click/core.py:855  def invoke(self, callback: Command, /, *args: t.Any, **kwargs: t.Any) -> t.Any\nContext.invoke  method  src/click/core.py:857-910  def invoke( self, callback: Command | t.Callable[..., V], /, *args: t.Any, **kwargs: t.Any ) -> t.Any | V",
+			"exit": 0,
+			"ms": 726
+		},
+		"importPath": {
+			"command": "cidx query click.core.Context --repo .",
+			"output": "cidx: no symbol is named 'click.core.Context'; matched by its trailing name `Context`.\nContext  class  src/click/core.py:208-956  class Context",
+			"exit": 0,
+			"ms": 816
+		},
+		"outlineNoExtension": {
+			"command": "cidx query src/click/globals --outline --repo .",
+			"output": "        3  t  import  typing\n        4  local  import  threading.local\n        7  Context  import  .core.Context\n        9  _local  const  _local\n       13  get_current_context  function  def get_current_context(silent: t.Literal[False] = False) -> Context\n       17  get_current_context  function  def get_current_context(silent: bool = ...) -> Context | None\n    20-41  get_current_context  function  def get_current_context(silent: bool = False) -> Context | None\n    44-46  push_context  function  def push_context(ctx: Context) -> None\n    49-51  pop_context  function  def pop_context() -> None\n    54-67  resolve_color_default  function  def resolve_color_default(color: bool | None = None) -> bool | None",
+			"exit": 0,
+			"ms": 778
+		},
+		"outlineWithLine": {
+			"command": "cidx query src/click/globals.py:44 --outline --repo .",
+			"output": "        3  t  import  typing\n        4  local  import  threading.local\n        7  Context  import  .core.Context\n        9  _local  const  _local\n       13  get_current_context  function  def get_current_context(silent: t.Literal[False] = False) -> Context\n       17  get_current_context  function  def get_current_context(silent: bool = ...) -> Context | None\n    20-41  get_current_context  function  def get_current_context(silent: bool = False) -> Context | None\n    44-46  push_context  function  def push_context(ctx: Context) -> None\n    49-51  pop_context  function  def pop_context() -> None\n    54-67  resolve_color_default  function  def resolve_color_default(color: bool | None = None) -> bool | None",
+			"exit": 0,
+			"ms": 812
+		},
+		"outlineAbsolute": {
+			"command": "cidx query /home/you/click/src/click/globals.py --outline --repo .",
+			"output": "        3  t  import  typing\n        4  local  import  threading.local\n        7  Context  import  .core.Context\n        9  _local  const  _local\n       13  get_current_context  function  def get_current_context(silent: t.Literal[False] = False) -> Context\n       17  get_current_context  function  def get_current_context(silent: bool = ...) -> Context | None\n    20-41  get_current_context  function  def get_current_context(silent: bool = False) -> Context | None\n    44-46  push_context  function  def push_context(ctx: Context) -> None\n    49-51  pop_context  function  def pop_context() -> None\n    54-67  resolve_color_default  function  def resolve_color_default(color: bool | None = None) -> bool | None",
+			"exit": 0,
+			"ms": 812
+		}
+	},
+	"errors": {
+		"noName": {
+			"command": "cidx query --repo .",
+			"output": "error: a name is required unless using --repo-map",
+			"exit": 2,
+			"ms": 794
+		},
+		"noIndex": {
+			"command": "cidx stats --repo <path>",
+			"output": "error: no index for <path>; run `cidx index --repo <path>` first",
+			"exit": 1,
+			"ms": 883
+		},
+		"notADirectory": {
+			"command": "cidx index --repo <path>\\missing",
+			"output": "error: <path>\\missing is not a directory",
+			"exit": 1,
+			"ms": 813
+		},
+		"twoModes": {
+			"command": "cidx query echo --references --outline --repo .",
+			"output": "usage: cidx query [-h] [--references | --outline | --repo-map] [--limit LIMIT]\n                  [--repo REPO] [--json]\n                  [name]\ncidx query: error: argument --outline: not allowed with argument --references",
+			"exit": 2,
+			"ms": 701
 		}
 	},
 	"mcp": {
 		"tools": [
 			{
 				"name": "search_symbols",
-				"description": "Fuzzy-search symbols (functions, classes, methods, consts) by name across the whole repository. Returns ranked, terse `qualified_name kind path:line signature` rows. Start here when you only roughly know a name.",
+				"description": "Fuzzy-search symbols (functions, classes, methods, consts) by name across the whole repository. Returns ranked, terse `qualified_name kind path:start-end signature` rows. Start here when you only roughly know a name.",
 				"inputSchema": {
 					"type": "object",
 					"properties": {
@@ -112,7 +228,7 @@
 			},
 			{
 				"name": "find_definition",
-				"description": "Find where a symbol is defined. Give the exact name or qualified name (`Repo.save`). Returns definition locations with signatures — verify by reading the cited file:line.",
+				"description": "Find where a symbol is defined. Give the exact name or qualified name (`Repo.save`). Returns `path:start-end` with the signature; read just that line range to see the definition.",
 				"inputSchema": {
 					"type": "object",
 					"properties": {
@@ -156,7 +272,7 @@
 			},
 			{
 				"name": "outline_file",
-				"description": "Outline one file: every symbol it defines, in source order, with nesting and signatures. Use a repo-relative path with forward slashes (`src/app.py`). Cheaper than reading the file.",
+				"description": "Outline one file: every symbol it defines, in source order, as `start-end qualified_name kind signature`. Use a repo-relative path with forward slashes (`src/app.py`). Cheaper than reading the file.",
 				"inputSchema": {
 					"type": "object",
 					"properties": {
@@ -197,9 +313,9 @@
 			"arguments": {
 				"max_tokens": 250
 			},
-			"text": "src/click/decorators.py  (python, 55 symbols, 453 inbound)  P, R, T, _AnyCallable, FC, pass_context, pass_obj, make_pass_decorator, pass_meta_key, CmdType\nsrc/click/core.py  (python, 308 symbols, 388 inbound)  F, V, _HELP_OPTION_STORAGE_NAME, _complete_visible_commands, _check_nested_chain, _format_deprecated_label, _format_deprecated_suffix, batch, augment_usage_errors, iter_params_for_processing\nsrc/click/exceptions.py  (python, 65 symbols, 206 inbound)  _join_param_hints, _format_possibilities, ClickException, UsageError, BadParameter, MissingParameter, NoSuchOption, NoSuchCommand, BadOptionUsage, BadArgumentUsage\nsrc/click/types.py  (python, 206 symbols, 197 inbound)  _ValueT, _ValueT_contra, _ValueT_co, _InputT_contra, _FloatValueT, _FloatValueT_co, ParamTypeInfoDict, ParamType, CompositeParamType, FuncParamTypeInfoDict\ntruncated: true, total_matches: 50\nindex_age_ms: 9599",
+			"text": "src/click/decorators.py  (python, 55 symbols, 453 inbound)  P, R, T, _AnyCallable, FC, pass_context, pass_obj, make_pass_decorator, pass_meta_key, CmdType\nsrc/click/core.py  (python, 308 symbols, 388 inbound)  F, V, _HELP_OPTION_STORAGE_NAME, _complete_visible_commands, _check_nested_chain, _format_deprecated_label, _format_deprecated_suffix, batch, augment_usage_errors, iter_params_for_processing\nsrc/click/exceptions.py  (python, 65 symbols, 206 inbound)  _join_param_hints, _format_possibilities, ClickException, UsageError, BadParameter, MissingParameter, NoSuchOption, NoSuchCommand, BadOptionUsage, BadArgumentUsage\nsrc/click/types.py  (python, 206 symbols, 197 inbound)  _ValueT, _ValueT_contra, _ValueT_co, _InputT_contra, _FloatValueT, _FloatValueT_co, ParamTypeInfoDict, ParamType, CompositeParamType, FuncParamTypeInfoDict\ntruncated: true, total_matches: 78\nindex_age_ms: 23370",
 			"isError": false,
-			"ms": 17,
+			"ms": 57,
 			"tokens": 222
 		},
 		"search": {
@@ -207,29 +323,29 @@
 			"arguments": {
 				"query": "pass_cont"
 			},
-			"text": "pass_context  function  src/click/decorators.py:28  def pass_context(f: t.Callable[te.Concatenate[Context, P], R]) -> t.Callable[P, R]\npass_context  import  src/click/__init__.py:26  .decorators.pass_context\npass_context.new_func  function  src/click/decorators.py:33  def new_func(*args: P.args, **kwargs: P.kwargs) -> R\nindex_age_ms: 9611",
+			"text": "pass_context  function  src/click/decorators.py:28-36  def pass_context(f: t.Callable[te.Concatenate[Context, P], R]) -> t.Callable[P, R]\npass_context  import  src/click/__init__.py:26  .decorators.pass_context\npass_context.new_func  function  src/click/decorators.py:33-34  def new_func(*args: P.args, **kwargs: P.kwargs) -> R\nindex_age_ms: 23393",
 			"isError": false,
-			"ms": 10,
-			"tokens": 85
+			"ms": 18,
+			"tokens": 86
 		},
 		"definition": {
 			"tool": "find_definition",
 			"arguments": {
 				"name": "Context.invoke"
 			},
-			"text": "Context.invoke  method  src/click/core.py:850  def invoke( self, callback: t.Callable[..., V], /, *args: t.Any, **kwargs: t.Any ) -> V\nContext.invoke  method  src/click/core.py:855  def invoke(self, callback: Command, /, *args: t.Any, **kwargs: t.Any) -> t.Any\nContext.invoke  method  src/click/core.py:857  def invoke( self, callback: Command | t.Callable[..., V], /, *args: t.Any, **kwargs: t.Any ) -> t.Any | V\nindex_age_ms: 9616",
+			"text": "Context.invoke  method  src/click/core.py:850-852  def invoke( self, callback: t.Callable[..., V], /, *args: t.Any, **kwargs: t.Any ) -> V\nContext.invoke  method  src/click/core.py:855  def invoke(self, callback: Command, /, *args: t.Any, **kwargs: t.Any) -> t.Any\nContext.invoke  method  src/click/core.py:857-910  def invoke( self, callback: Command | t.Callable[..., V], /, *args: t.Any, **kwargs: t.Any ) -> t.Any | V\nindex_age_ms: 23405",
 			"isError": false,
-			"ms": 6,
-			"tokens": 108
+			"ms": 12,
+			"tokens": 110
 		},
 		"references": {
 			"tool": "find_references",
 			"arguments": {
 				"name": "echo"
 			},
-			"text": "src/click/_termui_impl.py:264  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/_termui_impl.py:299  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/core.py:1405  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/core.py:1557  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/core.py:1587  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/core.py:2767  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/decorators.py:544  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/decorators.py:589  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/decorators.py:615  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/exceptions.py:61  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/exceptions.py:106  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/exceptions.py:107  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/exceptions.py:339  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/shell_completion.py:48  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/shell_completion.py:52  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/shell_completion.py:415  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/shell_completion.py:423  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/termui.py:243  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/termui.py:274  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/termui.py:285  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/termui.py:339  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/termui.py:612  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/termui.py:810  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/termui.py:996  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/termui.py:1003  echo  [import]  -> echo (src/click/utils.py)\ntests/test_utils/test_prompt.py:53  echo  [exact]  -> test_prompts_eof.echo (tests/test_utils/test_prompt.py)\ntests/test_utils/test_prompt.py:96  echo  [exact]  -> test_prompts_eof.echo (tests/test_utils/test_prompt.py)\nexamples/aliases/aliases.py:104  echo  [name-only]\nexamples/aliases/aliases.py:110  echo  [name-only]\nexamples/aliases/aliases.py:116  echo  [name-only]\nexamples/aliases/aliases.py:122  echo  [name-only]\nexamples/aliases/aliases.py:129  echo  [name-only]\nexamples/aliases/aliases.py:143  echo  [name-only]\nexamples/colors/colors.py:32  echo  [name-only]\nexamples/colors/colors.py:34  echo  [name-only]\nexamples/colors/colors.py:36  echo  [name-only]\nexamples/colors/colors.py:38  echo  [name-only]\nexamples/colors/colors.py:39  echo  [name-only]\nexamples/completion/completion.py:15  echo  [name-only]\nexamples/completion/completion.py:27  echo  [name-only]\nexamples/completion/completion.py:28  echo  [name-only]\nexamples/completion/completion.py:53  echo  [name-only]\nexamples/complex/complex/cli.py:19  echo  [name-only]\ntruncated: true, total_matches: 200\nindex_age_ms: 9624",
+			"text": "src/click/_termui_impl.py:264  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/_termui_impl.py:299  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/core.py:1405  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/core.py:1557  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/core.py:1587  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/core.py:2767  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/decorators.py:544  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/decorators.py:589  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/decorators.py:615  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/exceptions.py:61  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/exceptions.py:106  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/exceptions.py:107  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/exceptions.py:339  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/shell_completion.py:48  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/shell_completion.py:52  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/shell_completion.py:415  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/shell_completion.py:423  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/termui.py:243  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/termui.py:274  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/termui.py:285  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/termui.py:339  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/termui.py:612  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/termui.py:810  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/termui.py:996  echo  [import]  -> echo (src/click/utils.py)\nsrc/click/termui.py:1003  echo  [import]  -> echo (src/click/utils.py)\ntests/test_utils/test_prompt.py:53  echo  [exact]  -> test_prompts_eof.echo (tests/test_utils/test_prompt.py)\ntests/test_utils/test_prompt.py:96  echo  [exact]  -> test_prompts_eof.echo (tests/test_utils/test_prompt.py)\nexamples/aliases/aliases.py:104  echo  [name-only]\nexamples/aliases/aliases.py:110  echo  [name-only]\nexamples/aliases/aliases.py:116  echo  [name-only]\nexamples/aliases/aliases.py:122  echo  [name-only]\nexamples/aliases/aliases.py:129  echo  [name-only]\nexamples/aliases/aliases.py:143  echo  [name-only]\nexamples/colors/colors.py:32  echo  [name-only]\nexamples/colors/colors.py:34  echo  [name-only]\nexamples/colors/colors.py:36  echo  [name-only]\nexamples/colors/colors.py:38  echo  [name-only]\nexamples/colors/colors.py:39  echo  [name-only]\nexamples/completion/completion.py:15  echo  [name-only]\nexamples/completion/completion.py:27  echo  [name-only]\nexamples/completion/completion.py:28  echo  [name-only]\nexamples/completion/completion.py:53  echo  [name-only]\nexamples/complex/complex/cli.py:19  echo  [name-only]\ntruncated: true, total_matches: 406\nindex_age_ms: 23423",
 			"isError": false,
-			"ms": 8,
+			"ms": 19,
 			"tokens": 730
 		},
 		"outline": {
@@ -237,49 +353,87 @@
 			"arguments": {
 				"path": "src/click/core.py"
 			},
-			"text": "3  cabc  import  collections.abc\n4  enum  import  enum\n5  errno  import  errno\n6  inspect  import  inspect\n7  os  import  os\n8  sys  import  sys\n9  t  import  typing\n10  ABC  import  abc.ABC\n11  abstractmethod  import  abc.abstractmethod\n12  abc  import  collections.abc\n13  Counter  import  collections.Counter\n14  AbstractContextManager  import  contextlib.AbstractContextManager\n15  contextmanager  import  contextlib.contextmanager\n16  ExitStack  import  contextlib.ExitStack\n17  update_wrapper  import  functools.update_wrapper\n18  _  import  gettext.gettext\n19  ngettext  import  gettext.ngettext\n20  repeat  import  itertools.repeat\n21  TracebackType  import  types.TracebackType\n23  types  import  .types\n24  FLAG_NEEDS_VALUE  import  ._utils.FLAG_NEEDS_VALUE\n25  UNSET  import  ._utils.UNSET\n26  Abort  import  .exceptions.Abort\n27  BadParameter  import  .exceptions.BadParameter\n28  ClickException  import  .exceptions.ClickException\n29  Exit  import  .exceptions.Exit\n30  MissingParameter  import  .exceptions.MissingParameter\n31  NoArgsIsHelpError  import  .exceptions.NoArgsIsHelpError\n32  NoSuchCommand  import  .exceptions.NoSuchCommand\n33  UsageError  import  .exceptions.UsageError\n34  HelpFormatter  import  .formatting.HelpFormatter\n35  join_options  import  .formatting.join_options\n36  pop_context  import  .globals.pop_context\n37  push_context  import  .globals.push_context\n38  _OptionParser  import  .parser._OptionParser\n39  _split_opt  import  .parser._split_opt\n40  confirm  import  .termui.confirm\n41  prompt  import  .termui.prompt\n42  style  import  .termui.style\n43  _detect_program_name  import  .utils._detect_program_name\n44  _expand_args  import  .utils._expand_args\n45  _make_default_short_help  import  .utils._make_default_short_help\n46  _PacifyFlushWrapper  import  .utils._PacifyFlushWrapper\n47  echo  import  .utils.echo\n48  make_str  import  .utils.make_str\n51  Self  import  typing_extensions.Self\n53  CompletionItem  import  .shell_completion.CompletionItem\n55  F  const\n56  V  const\n60  _HELP_OPTION_STORAGE_NAME  const\n63  _complete_visible_commands  function  def _complete_visible_commands( ctx: Context, incomplete: str ) -> cabc.Iterator[tuple[str, Command]]\n82  _check_nested_chain  function  def _check_nested_chain( base_command: Group, cmd_name: str, cmd: Command, register: bool = False ) -> None\n102  _format_deprecated_label  function  def _format_deprecated_label(deprecated: bool | str) -> str\n110  _format_deprecated_suffix  function  def _format_deprecated_suffix(deprecated: bool | str) -> str\n119  batch  function  def batch(iterable: cabc.Iterable[V], batch_size: int) -> list[tuple[V, ...]]\n124  augment_usage_errors  function  def augment_usage_errors( ctx: Context, param: Parameter | None = None ) -> cabc.Generator[None]\ntruncated: true, total_matches: 308\nindex_age_ms: 9631",
+			"text": "3  cabc  import  collections.abc\n4  enum  import  enum\n5  errno  import  errno\n6  inspect  import  inspect\n7  os  import  os\n8  sys  import  sys\n9  t  import  typing\n10  ABC  import  abc.ABC\n11  abstractmethod  import  abc.abstractmethod\n12  abc  import  collections.abc\n13  Counter  import  collections.Counter\n14  AbstractContextManager  import  contextlib.AbstractContextManager\n15  contextmanager  import  contextlib.contextmanager\n16  ExitStack  import  contextlib.ExitStack\n17  update_wrapper  import  functools.update_wrapper\n18  _  import  gettext.gettext\n19  ngettext  import  gettext.ngettext\n20  repeat  import  itertools.repeat\n21  TracebackType  import  types.TracebackType\n23  types  import  .types\n24  FLAG_NEEDS_VALUE  import  ._utils.FLAG_NEEDS_VALUE\n25  UNSET  import  ._utils.UNSET\n26  Abort  import  .exceptions.Abort\n27  BadParameter  import  .exceptions.BadParameter\n28  ClickException  import  .exceptions.ClickException\n29  Exit  import  .exceptions.Exit\n30  MissingParameter  import  .exceptions.MissingParameter\n31  NoArgsIsHelpError  import  .exceptions.NoArgsIsHelpError\n32  NoSuchCommand  import  .exceptions.NoSuchCommand\n33  UsageError  import  .exceptions.UsageError\n34  HelpFormatter  import  .formatting.HelpFormatter\n35  join_options  import  .formatting.join_options\n36  pop_context  import  .globals.pop_context\n37  push_context  import  .globals.push_context\n38  _OptionParser  import  .parser._OptionParser\n39  _split_opt  import  .parser._split_opt\n40  confirm  import  .termui.confirm\n41  prompt  import  .termui.prompt\n42  style  import  .termui.style\n43  _detect_program_name  import  .utils._detect_program_name\n44  _expand_args  import  .utils._expand_args\n45  _make_default_short_help  import  .utils._make_default_short_help\n46  _PacifyFlushWrapper  import  .utils._PacifyFlushWrapper\n47  echo  import  .utils.echo\n48  make_str  import  .utils.make_str\n51  Self  import  typing_extensions.Self\n53  CompletionItem  import  .shell_completion.CompletionItem\n55  F  const\n56  V  const\n60  _HELP_OPTION_STORAGE_NAME  const\n63-79  _complete_visible_commands  function  def _complete_visible_commands( ctx: Context, incomplete: str ) -> cabc.Iterator[tuple[str, Command]]\n82-99  _check_nested_chain  function  def _check_nested_chain( base_command: Group, cmd_name: str, cmd: Command, register: bool = False ) -> None\n102-107  _format_deprecated_label  function  def _format_deprecated_label(deprecated: bool | str) -> str\n110-116  _format_deprecated_suffix  function  def _format_deprecated_suffix(deprecated: bool | str) -> str\n119-120  batch  function  def batch(iterable: cabc.Iterable[V], batch_size: int) -> list[tuple[V, ...]]\n124-139  augment_usage_errors  function  def augment_usage_errors( ctx: Context, param: Parameter | None = None ) -> cabc.Generator[None]\ntruncated: true, total_matches: 308\nindex_age_ms: 23437",
 			"isError": false,
-			"ms": 7,
-			"tokens": 711
+			"ms": 14,
+			"tokens": 716
 		},
 		"outlineSmall": {
 			"tool": "outline_file",
 			"arguments": {
 				"path": "src/click/globals.py"
 			},
-			"text": "3  t  import  typing\n4  local  import  threading.local\n7  Context  import  .core.Context\n9  _local  const\n13  get_current_context  function  def get_current_context(silent: t.Literal[False] = False) -> Context\n17  get_current_context  function  def get_current_context(silent: bool = ...) -> Context | None\n20  get_current_context  function  def get_current_context(silent: bool = False) -> Context | None\n44  push_context  function  def push_context(ctx: Context) -> None\n49  pop_context  function  def pop_context() -> None\n54  resolve_color_default  function  def resolve_color_default(color: bool | None = None) -> bool | None\nindex_age_ms: 9637",
+			"text": "3  t  import  typing\n4  local  import  threading.local\n7  Context  import  .core.Context\n9  _local  const\n13  get_current_context  function  def get_current_context(silent: t.Literal[False] = False) -> Context\n17  get_current_context  function  def get_current_context(silent: bool = ...) -> Context | None\n20-41  get_current_context  function  def get_current_context(silent: bool = False) -> Context | None\n44-46  push_context  function  def push_context(ctx: Context) -> None\n49-51  pop_context  function  def pop_context() -> None\n54-67  resolve_color_default  function  def resolve_color_default(color: bool | None = None) -> bool | None\nindex_age_ms: 23449",
 			"isError": false,
-			"ms": 6,
-			"tokens": 162
+			"ms": 11,
+			"tokens": 165
 		},
 		"miss": {
 			"tool": "find_definition",
 			"arguments": {
 				"name": "no_such_symbol"
 			},
-			"text": "index_age_ms: 9642\ncidx: no definition of 'no_such_symbol' in the index. Fall back to grep/ripgrep for this question; results may simply not be indexed yet.",
+			"text": "index_age_ms: 23460\ncidx: no definition of 'no_such_symbol' in the index. Fall back to grep/ripgrep for this question; results may simply not be indexed yet.",
 			"isError": false,
-			"ms": 5,
+			"ms": 12,
 			"tokens": 39
+		},
+		"callSyntax": {
+			"tool": "find_definition",
+			"arguments": {
+				"name": "Context.invoke()"
+			},
+			"text": "Context.invoke  method  src/click/core.py:850-852  def invoke( self, callback: t.Callable[..., V], /, *args: t.Any, **kwargs: t.Any ) -> V\nContext.invoke  method  src/click/core.py:855  def invoke(self, callback: Command, /, *args: t.Any, **kwargs: t.Any) -> t.Any\nContext.invoke  method  src/click/core.py:857-910  def invoke( self, callback: Command | t.Callable[..., V], /, *args: t.Any, **kwargs: t.Any ) -> t.Any | V\nindex_age_ms: 23472",
+			"isError": false,
+			"ms": 11,
+			"tokens": 110
+		},
+		"trailingName": {
+			"tool": "find_definition",
+			"arguments": {
+				"name": "click.core.Context"
+			},
+			"text": "Context  class  src/click/core.py:208-956  class Context\nindex_age_ms: 23484\ncidx: no symbol is named 'click.core.Context'; matched by its trailing name `Context`.",
+			"isError": false,
+			"ms": 13,
+			"tokens": 40
+		},
+		"truncatedSearch": {
+			"tool": "search_symbols",
+			"arguments": {
+				"query": "get",
+				"max_tokens": 80
+			},
+			"text": "HelpFormatter.getvalue  method  src/click/formatting.py:297-299  def getvalue(self) -> str\nOption.get_help_extra  method  src/click/core.py:3376-3458  def get_help_extra(self, ctx: Context) -> types.OptionHelpExtra\ntruncated: true, total_matches: 178\nindex_age_ms: 23512",
+			"isError": false,
+			"ms": 27,
+			"tokens": 67
+		},
+		"instructions": {
+			"text": "cidx is a prebuilt index of this repository's Python and TypeScript/JavaScript symbols. Use it before grep when you need: where a named function, class, method or constant is defined (find_definition; search_symbols if the name is approximate), what a file defines (outline_file, cheaper than reading it), who uses a function or class (find_references), or a first look at an unfamiliar repository (repo_map). Answers cite path:start-end; read only that range. Use grep instead for strings, comments, config, other languages, and whenever cidx reports a miss. References tagged [name-only] are unverified name matches, which is the usual case for methods called on objects.",
+			"tokens": 168
+		},
+		"unresolved": {
+			"tool": "find_references",
+			"arguments": {
+				"name": "CliRunner.invoke",
+				"max_tokens": 120
+			},
+			"text": "src/click/decorators.py:93  invoke  [name-only]\nsrc/click/decorators.py:119  invoke  [name-only]\ntests/test_arguments.py:18  invoke  [name-only]\ntests/test_arguments.py:32  invoke  [name-only]\ntests/test_arguments.py:53  invoke  [name-only]\ntests/test_arguments.py:73  invoke  [name-only]\ntests/test_arguments.py:77  invoke  [name-only]\ntests/test_arguments.py:98  invoke  [name-only]\ntests/test_arguments.py:117  invoke  [name-only]\ntests/test_arguments.py:122  invoke  [name-only]\ntruncated: true, total_matches: 424\nindex_age_ms: 23528\ncidx: none of these usages resolved to a definition of 'CliRunner.invoke'; they match the name `invoke` only. Calls through an object (`x.invoke()`) need type information cidx does not have, so verify each one before relying on it.",
+			"isError": false,
+			"ms": 16,
+			"tokens": 192
 		}
 	},
 	"live": {
-		"edit": "echo \"def live_demo_symbol(): pass\" >> src/click/utils.py",
-		"samplesMs": [
-			228,
-			234,
-			238,
-			249,
-			264
-		],
 		"before": {
 			"tool": "find_definition",
 			"arguments": {
 				"name": "live_demo_symbol"
 			},
-			"text": "index_age_ms: 1538\ncidx: no definition of 'live_demo_symbol' in the index. Fall back to grep/ripgrep for this question; results may simply not be indexed yet.",
+			"text": "index_age_ms: 24134\ncidx: no definition of 'live_demo_symbol' in the index. Fall back to grep/ripgrep for this question; results may simply not be indexed yet.",
 			"isError": false,
-			"ms": 12,
+			"ms": 10,
 			"tokens": 39
 		},
 		"after": {
@@ -287,48 +441,23 @@
 			"arguments": {
 				"name": "live_demo_symbol"
 			},
-			"text": "live_demo_symbol  function  src/click/utils.py:691  def live_demo_symbol()\nindex_age_ms: 24",
+			"text": "live_demo_symbol  function  src/click/utils.py:691  def live_demo_symbol()\nindex_age_ms: 55",
 			"isError": false,
-			"ms": 13,
+			"ms": 23,
 			"tokens": 22
 		},
-		"medianMs": 238,
 		"check": {
 			"command": "cidx check --repo .",
 			"output": "no drift: the index matches a cold rebuild",
 			"exit": 0,
-			"ms": 837
-		}
-	},
-	"baseline": {
-		"grep": {
-			"command": "git grep -n echo",
-			"lines": 724,
-			"chars": 50756,
-			"tokens": 12689,
-			"sample": [
-				".github/workflows/publish.yaml:24:      - run: echo \"SOURCE_DATE_EPOCH=$(git log -1 --pretty=%ct)\" >> $GITHUB_ENV",
-				".readthedocs.yaml:11:      - echo \"Installing dependencies\"",
-				"CHANGES.md:14:  prompt when the output stream does not support them, matching `echo()`.",
-				"CHANGES.md:25:- `style()` and `secho()` no longer silently drop the 256-color index `0`",
-				"CHANGES.md:80:- `echo_via_pager` flushes after each write, so passing a generator streams",
-				"CHANGES.md:83:- `echo_via_pager` and `get_pager_file` no longer close a borrowed stdout",
-				"CHANGES.md:105:- Fix empty byte-string handling in echo. {issue}`3487` {pr}`3493`",
-				"CHANGES.md:106:- Fix closed file error with `echo_via_pager`. {issue}`3449` {pr}`3482`",
-				"CHANGES.md:448:- Improve `echo_via_pager` behaviour in face of errors."
-			]
-		},
-		"readFile": {
-			"command": "cat src/click/core.py",
-			"lines": 3793,
-			"chars": 147588,
-			"tokens": 36897
+			"ms": 2123
 		}
 	},
 	"budget": {
 		"tool": "find_references",
 		"name": "echo",
-		"total": 200,
+		"total": 406,
+		"page": 200,
 		"lines": [
 			"src/click/_termui_impl.py:264  echo  [import]  -> echo (src/click/utils.py)",
 			"src/click/_termui_impl.py:299  echo  [import]  -> echo (src/click/utils.py)",
@@ -533,7 +662,8 @@
 		],
 		"verifiedAt": [
 			150,
-			700
+			700,
+			1600
 		]
 	}
 }

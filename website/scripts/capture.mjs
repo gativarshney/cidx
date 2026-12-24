@@ -12,7 +12,7 @@
 // to measure the watcher, and restored before the script exits.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import os from 'node:os';
 import path from 'node:path';
@@ -37,7 +37,10 @@ function run(argv) {
 	const started = performance.now();
 	const result = spawnSync(cidx, argv, { cwd: repo, encoding: 'utf8' });
 	const ms = Math.round(performance.now() - started);
-	const output = (result.stdout + result.stderr).replace(/\r\n/g, '\n').trimEnd();
+	// cidx prints results on stdout and its `cidx:` notes and errors on stderr.
+	// A terminal shows the note first, because stderr is not buffered.
+	const clean = (text) => text.replace(/\r\n/g, '\n').trimEnd();
+	const output = [clean(result.stderr), clean(result.stdout)].filter(Boolean).join('\n');
 	return { command: `cidx ${argv.join(' ')}`, output, exit: result.status, ms };
 }
 
@@ -79,9 +82,42 @@ const cli = {
 	json: run(['query', 'Context', '--json', '--repo', '.']),
 	miss: run(['query', 'no_such_symbol', '--repo', '.']),
 	check: run(['check', '--repo', '.']),
+	version: run(['--version']),
+	limit: run(['query', 'echo', '--references', '--limit', '3', '--repo', '.']),
+	indexJson: run(['index', '--json', '--repo', '.']),
+	statsJson: run(['stats', '--json', '--repo', '.']),
+	checkJson: run(['check', '--json', '--repo', '.']),
+	referencesJson: run(['query', 'echo', '--references', '--limit', '2', '--json', '--repo', '.']),
+	outlineJson: run(['query', 'src/click/globals.py', '--outline', '--json', '--repo', '.']),
+	repoMapJson: run(['query', '--repo-map', '--limit', '1', '--json', '--repo', '.']),
+	missReferences: run(['query', 'no_such_symbol', '--references', '--repo', '.']),
+	missOutline: run(['query', 'no/such/file.py', '--outline', '--repo', '.']),
+	callSyntax: run(['query', 'Context.invoke()', '--repo', '.']),
+	importPath: run(['query', 'click.core.Context', '--repo', '.']),
+	outlineNoExtension: run(['query', 'src/click/globals', '--outline', '--repo', '.']),
+	outlineWithLine: run(['query', 'src/click/globals.py:44', '--outline', '--repo', '.']),
+	outlineAbsolute: run(['query', path.join(repo, 'src', 'click', 'globals.py'), '--outline', '--repo', '.']),
 };
+// the clone's location is this machine's business; show a stable placeholder
+cli.outlineAbsolute.command = cli.outlineAbsolute.command.split(repo).join('/home/you/click').replace(/\\/g, '/');
 for (const [name, entry] of Object.entries(cli)) {
 	if (entry.exit !== 0) throw new Error(`${name} exited ${entry.exit}: ${entry.output}`);
+}
+
+// Error paths, shown in the troubleshooting docs. These exit non-zero on purpose.
+const emptyDir = mkdtempSync(path.join(os.tmpdir(), 'cidx-site-'));
+const errors = {
+	noName: run(['query', '--repo', '.']),
+	noIndex: run(['stats', '--repo', emptyDir]),
+	notADirectory: run(['index', '--repo', path.join(emptyDir, 'missing')]),
+	twoModes: run(['query', 'echo', '--references', '--outline', '--repo', '.']),
+};
+rmSync(emptyDir, { recursive: true });
+for (const [name, entry] of Object.entries(errors)) {
+	if (entry.exit === 0) throw new Error(`${name} was expected to fail but exited 0`);
+	// the temporary directory name is random; show a stable placeholder instead
+	entry.command = entry.command.split(emptyDir).join('<path>');
+	entry.output = entry.output.split(emptyDir).join('<path>');
 }
 const dbPath = JSON.parse(run(['stats', '--json', '--repo', '.']).output).db;
 
@@ -94,6 +130,7 @@ const transport = new StdioClientTransport({
 });
 const client = new Client({ name: 'cidx-site-capture', version: '1.0.0' });
 await client.connect(transport);
+const instructions = client.getInstructions() ?? '';
 const listed = await client.listTools();
 const tools = listed.tools.map((tool) => ({
 	name: tool.name,
@@ -119,18 +156,59 @@ const mcp = {
 	outline: await call('outline_file', { path: 'src/click/core.py' }),
 	outlineSmall: await call('outline_file', { path: 'src/click/globals.py' }),
 	miss: await call('find_definition', { name: 'no_such_symbol' }),
+	callSyntax: await call('find_definition', { name: 'Context.invoke()' }),
+	trailingName: await call('find_definition', { name: 'click.core.Context' }),
+	truncatedSearch: await call('search_symbols', { query: 'get', max_tokens: 80 }),
+	instructions: { text: instructions, tokens: estimateTokens(instructions) },
 };
+for (const [name, entry] of Object.entries(mcp)) {
+	if (entry.isError) throw new Error(`${name} returned an MCP error: ${entry.text}`);
+}
+if (!instructions) throw new Error('the server sent no instructions at initialize');
+if (!mcp.trailingName.text.includes('matched by its trailing name')) {
+	throw new Error('expected the trailing-name note on find_definition("click.core.Context")');
+}
+
+// A method name whose usages cidx can only match by name: the response must say so.
+let unresolved = null;
+for (const name of ['CliRunner.invoke', 'Command.get_help', 'ParamType.to_info_dict']) {
+	const answer = await call('find_references', { name, max_tokens: 120 });
+	if (answer.text.includes('none of these usages resolved')) {
+		unresolved = answer;
+		break;
+	}
+}
+if (!unresolved) throw new Error('no candidate produced the "none of these usages resolved" note');
+mcp.unresolved = unresolved;
 
 // The budget slider on the site re-trims these rows in the browser. The trim is a
 // port of cidx.ranking.budget.shape, so prove here that it reproduces what the
-// real server returned at two different budgets before publishing it.
-const referenceRows = JSON.parse(run(['query', 'echo', '--references', '--limit', '200', '--json', '--repo', '.']).output);
-const budgetLines = referenceRows.map(
-	(row) =>
-		`${row.path}:${row.line}  ${row.name}  [${row.confidence}]` +
-		(row.resolved_qualified_name ? `  -> ${row.resolved_qualified_name} (${row.resolved_path})` : ''),
-);
-const shape = (lines, total, maxTokens) => {
+// real server returned before publishing it.
+//
+// A response is: result rows, then `truncated: true, total_matches: N` when rows
+// were cut, then `index_age_ms: ...`, then zero or more `cidx:` note lines. N is
+// the true number of matches in the index, not the size of the page the server
+// fetched (200 rows for find_references).
+const PAGE = 200;
+const referenceLine = (row) =>
+	`${row.path}:${row.line}  ${row.name}  [${row.confidence}]` +
+	(row.resolved_qualified_name ? `  -> ${row.resolved_qualified_name} (${row.resolved_path})` : '');
+const everyReference = JSON.parse(run(['query', 'echo', '--references', '--limit', '1000000', '--json', '--repo', '.']).output);
+const trueTotal = everyReference.length;
+const budgetLines = everyReference.slice(0, PAGE).map(referenceLine);
+
+function parseResponse(text) {
+	const parsed = { rows: [], total: null, age: false, notes: [] };
+	for (const line of text.split('\n')) {
+		const marker = line.match(/^truncated: true, total_matches: (\d+)$/);
+		if (marker) parsed.total = Number(marker[1]);
+		else if (/^index_age_ms: \d+$/.test(line)) parsed.age = true;
+		else if (line.startsWith('cidx: ')) parsed.notes.push(line);
+		else parsed.rows.push(line);
+	}
+	return parsed;
+}
+const trim = (lines, maxTokens) => {
 	const kept = [];
 	let spent = 0;
 	for (const line of lines) {
@@ -139,77 +217,61 @@ const shape = (lines, total, maxTokens) => {
 		kept.push(line);
 		spent += cost;
 	}
-	return kept.length < total ? [...kept, `truncated: true, total_matches: ${total}`] : kept;
+	return kept;
 };
-for (const maxTokens of [150, 700]) {
-	const real = await call('find_references', { name: 'echo', max_tokens: maxTokens });
-	const expected = real.text.split('\n').filter((line) => !line.startsWith('index_age_ms'));
-	const ported = shape(budgetLines, budgetLines.length, maxTokens);
-	if (JSON.stringify(expected) !== JSON.stringify(ported)) {
-		throw new Error(`budget port disagrees with the server at max_tokens=${maxTokens}`);
-	}
+const verifiedAt = [150, 700, 1600];
+for (const maxTokens of verifiedAt) {
+	const real = parseResponse((await call('find_references', { name: 'echo', max_tokens: maxTokens })).text);
+	const kept = trim(budgetLines, maxTokens);
+	const fail = (why) => {
+		throw new Error(`budget port disagrees with the server at max_tokens=${maxTokens}: ${why}`);
+	};
+	if (JSON.stringify(real.rows) !== JSON.stringify(kept)) fail('different rows');
+	if (!real.age) fail('no index_age_ms line');
+	// the marker appears exactly when rows were cut, and carries the true total
+	if ((real.total !== null) !== kept.length < trueTotal) fail('truncation marker presence');
+	if (real.total !== null && real.total !== trueTotal) fail(`total_matches ${real.total}, but the index holds ${trueTotal}`);
+	// the slider shows no notes, so this answer must not carry any
+	if (real.notes.length) fail(`unexpected notes: ${real.notes.join(' | ')}`);
 }
-const budget = { tool: 'find_references', name: 'echo', total: budgetLines.length, lines: budgetLines, verifiedAt: [150, 700] };
+const budget = { tool: 'find_references', name: 'echo', total: trueTotal, page: PAGE, lines: budgetLines, verifiedAt };
 
+// One live edit through the watcher: save a new function, poll until the server
+// returns it, then restore the file. Only the fact is recorded, not the timing:
+// published timings live in docs/verification.md.
 const target = path.join(repo, 'src', 'click', 'utils.py');
 const original = readFileSync(target);
-const appended = '\n\ndef live_demo_symbol(): pass\n';
-const live = { edit: `echo "def live_demo_symbol(): pass" >> src/click/utils.py`, samplesMs: [] };
+const live = {};
 try {
-	for (let round = 0; round < 5; round += 1) {
-		live.before = await call('find_definition', { name: 'live_demo_symbol' });
-		writeFileSync(target, Buffer.concat([original, Buffer.from(appended)]));
-		const saved = performance.now();
-		for (;;) {
-			const answer = await call('find_definition', { name: 'live_demo_symbol' });
-			if (answer.text.includes('utils.py')) {
-				live.samplesMs.push(Math.round(performance.now() - saved));
-				live.after = answer;
-				break;
-			}
-			if (performance.now() - saved > 60000) throw new Error('watcher never indexed the edit');
-			await sleep(25);
+	live.before = await call('find_definition', { name: 'live_demo_symbol' });
+	writeFileSync(target, Buffer.concat([original, Buffer.from('\n\ndef live_demo_symbol(): pass\n')]));
+	const saved = performance.now();
+	for (;;) {
+		const answer = await call('find_definition', { name: 'live_demo_symbol' });
+		if (answer.text.includes('utils.py')) {
+			live.after = answer;
+			break;
 		}
-		writeFileSync(target, original);
-		for (;;) {
-			const answer = await call('find_definition', { name: 'live_demo_symbol' });
-			if (!answer.text.includes('utils.py')) break;
-			await sleep(25);
-		}
-		await sleep(1500); // let the save settle so samples are isolated
+		if (performance.now() - saved > 60000) throw new Error('watcher never indexed the edit');
+		await sleep(25);
+	}
+	writeFileSync(target, original);
+	for (;;) {
+		const answer = await call('find_definition', { name: 'live_demo_symbol' });
+		if (!answer.text.includes('utils.py')) break;
+		if (performance.now() - saved > 120000) throw new Error('watcher never removed the reverted edit');
+		await sleep(25);
 	}
 } finally {
 	writeFileSync(target, original);
 }
-live.samplesMs.sort((a, b) => a - b);
-live.medianMs = live.samplesMs[Math.floor(live.samplesMs.length / 2)];
 await client.close();
 await sleep(500);
 live.check = run(['check', '--repo', '.']);
 
-// --- the same two questions answered without an index --------------------
-
-const grepEcho = git(['grep', '-n', 'echo']);
-const coreSource = readFileSync(path.join(repo, 'src', 'click', 'core.py'), 'utf8');
-const baseline = {
-	grep: {
-		command: 'git grep -n echo',
-		lines: grepEcho.trimEnd().split('\n').length,
-		chars: grepEcho.length,
-		tokens: estimateTokens(grepEcho),
-		sample: grepEcho.split('\n').slice(0, 9),
-	},
-	readFile: {
-		command: 'cat src/click/core.py',
-		lines: coreSource.split('\n').length,
-		chars: coreSource.length,
-		tokens: estimateTokens(coreSource),
-	},
-};
-
 writeFileSync(
 	path.join(outDir, 'demo.json'),
-	JSON.stringify({ provenance, cli, mcp, live, baseline, budget }, null, '\t') + '\n',
+	JSON.stringify({ provenance, cli, errors, mcp, live, budget }, null, '\t') + '\n',
 );
 
 // --- graph: real symbols and resolved references from the index ----------
@@ -354,6 +416,7 @@ const graphNodes = ids.map((id, index) => {
 			kind: symbol.kind,
 			file: files.indexOf(symbol.path),
 			line: symbol.line,
+			end: symbol.endLine,
 			sig: symbol.signature,
 			inbound: inbound.get(id) ?? 0,
 			refs: referenceCount.get(id) ?? 0,
@@ -374,6 +437,5 @@ writeFileSync(path.join(outDir, 'graph.json'), JSON.stringify(graph) + '\n');
 console.log(`cidx: ${provenance.cidx}`);
 console.log(`index: ${counts.files} files, ${counts.symbols} symbols, ${counts.refs} refs`);
 console.log(`graph: ${graph.nodes.length} nodes, ${graph.edges.length} edges`);
-console.log(`save -> queryable: ${live.samplesMs.join(', ')} ms (median ${live.medianMs})`);
-console.log(`grep echo: ${baseline.grep.lines} lines, ~${baseline.grep.tokens} tokens; references via cidx: ~${mcp.references.tokens} tokens`);
-console.log(`cat core.py: ~${baseline.readFile.tokens} tokens; outline via cidx: ~${mcp.outline.tokens} tokens`);
+console.log(`budget: ${budget.lines.length} rows of ${budget.total} matches, verified at max_tokens ${budget.verifiedAt.join(', ')}`);
+console.log(`instructions: ${mcp.instructions.text.length} characters, ~${mcp.instructions.tokens} tokens`);
