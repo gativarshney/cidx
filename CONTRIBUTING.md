@@ -57,6 +57,51 @@ CI repeats these on {Ubuntu, macOS, Windows} x {Python 3.11, 3.12, 3.13}.
 Windows is first-class: never use POSIX-only paths or APIs without a fallback,
 and use `pathlib` for all filesystem work.
 
+## Tests
+
+Three layers, each in its own directory:
+
+- `tests/unit/` and `tests/fixtures/`: golden-file tests. A fixture is a
+  source file plus a `.json` file holding the exact expected extraction
+  (`tests/fixtures/python/classes.py` and `classes.json`). To cover a new edge
+  case, add both files; the tests discover fixtures by name. When a golden
+  test fails, read the diff first and regenerate the `.json` only if the new
+  output is intended.
+- `tests/convergence/`: the property-based suite. Hypothesis generates random
+  sequences of writes, deletes, and renames and asserts the incremental index
+  equals a cold rebuild, row for row. When it fails it prints the smallest
+  failing sequence; keep it, it is the bug report.
+- `tests/integration/`: a real `cidx serve` process driven over MCP, and the
+  file watcher.
+
+Run one layer while you work:
+
+```bash
+pytest tests/convergence -q
+pytest tests/unit/test_python_extractor.py -q
+pytest tests/integration -q
+```
+
+## Project structure
+
+```
+src/cidx/
+  cli.py        thin dispatcher over the library
+  core/         schema, store, indexer, incremental, resolve, query, watcher
+  extractors/   base.py, python.py, typescript.py, queries/*.scm
+  ranking/      features.py, scorer.py, budget.py
+  mcp/          server.py (the five tools)
+tests/          unit/, convergence/, integration/, fixtures/
+benchmark/      optional evaluation harness
+scripts/        smoke test, fingerprint, measurement, Claude Code A/B
+docs/           MCP guide, verification record
+website/        the project site (Astro; see website/README.md)
+```
+
+[ARCHITECTURE.md](ARCHITECTURE.md) describes each component. The site has
+the same guide with more detail, including how a language is wired in:
+<https://cidx.vercel.app/docs/contributing/>.
+
 ## Code style
 
 - Complete type hints; `ruff` clean (lint and format).
@@ -64,6 +109,11 @@ and use `pathlib` for all filesystem work.
   generality. Prefer boring stdlib solutions.
 - Public functions get docstrings that state the contract, not narration.
 - Error messages tell the user what to do next.
+
+## Conduct
+
+Participation in this project is covered by the
+[Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Licensing
 
