@@ -7,7 +7,7 @@
 
 A zero-config local code index for AI coding agents — with an optional, reproducible evaluation harness for anyone who wants to measure retrieval tools themselves.
 
-**Status: v1 feature-complete, building in public. Alpha releases on [PyPI](https://pypi.org/project/cidx/).**
+**Status: v1 feature-complete, building in public. Alpha releases on [PyPI](https://pypi.org/project/cidx/). Documentation: [cidx.vercel.app](https://cidx.vercel.app/).**
 
 ## What this is
 
