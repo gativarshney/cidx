@@ -7,6 +7,19 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/measure.py` measures indexing, `cidx check`, query latency, and
+  save-to-queryable time on one repository and writes the numbers as JSON.
+- `CODE_OF_CONDUCT.md`, a pull request template, and a workflow that builds
+  the website and fails when its CLI reference differs from `cidx --help`.
+
+### Fixed
+
+- `docs/mcp.md` said `outline_file` needs a repository-relative path; since
+  0.1.0a3 it accepts absolute and backslashed paths too. Its example rows
+  now show line spans.
+
 ### Changed
 
 - Website: updated for 0.1.0a3 (line spans, true match counts, the
