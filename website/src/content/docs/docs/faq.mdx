@@ -1,0 +1,82 @@
+---
+title: FAQ
+description: "Short answers to common questions about cidx."
+---
+
+## What is cidx, in one sentence?
+
+A local index of the symbols and references in your repository, served to AI coding agents over MCP as short `path:start-end` answers.
+
+## Why would an agent need it? It can already grep.
+
+grep works, and cidx tells the agent to use it whenever cidx has no answer. cidx is not faster than grep. The difference is what comes back. On Django, a word search for `save` returns 1,899 lines; `cidx query Model.save` returns one line that cites the definition's line span. Reading that span costs a median 72 tokens across Django's definitions, against 4,168 for the whole file (tokens estimated as characters / 4).
+
+That compares single answers. Whether an agent does better with cidx has not been measured. See [Benchmarks](/docs/benchmarks/).
+
+## When does it not help?
+
+On small repositories and for unique names, one grep is already enough. For free-text search in strings, comments, or config, grep is the right tool. For type-aware references to method calls, you need a language server.
+
+## Does my code leave my machine?
+
+No. cidx makes no network calls. The index is a SQLite file in your user cache.
+
+## Does it need an API key, Docker, or a database server?
+
+No. It needs Python 3.11 or newer.
+
+## Can it change my code?
+
+No. The five tools only read the index. cidx never writes to, executes, or modifies files in your repository.
+
+## Where is the index? Will it show up in git?
+
+In your user cache: `%LOCALAPPDATA%\cidx` on Windows, `~/.cache/cidx` elsewhere. Nothing is written inside the repository, so there is nothing to ignore or commit.
+
+## How does the index stay current?
+
+While `cidx serve` runs, a file watcher re-indexes each file you save, and a sweep every 30 seconds catches anything missed. Outside of `serve`, run `cidx index` again.
+
+## How do I know the index is right?
+
+Run `cidx check --repo .`. It builds a fresh index and compares it with the live one row by row.
+
+## Which languages are supported?
+
+Python and TypeScript/JavaScript, including TSX and JSX. See [Supported languages](/docs/languages/).
+
+## Will you add another language?
+
+Not in v1. The scope is fixed at two language families so that one maintainer can keep it correct. See [Contributing](/docs/contributing/#how-a-language-is-wired-in) for how a language is wired in.
+
+## Does it use embeddings or a model?
+
+No. Ranking is a weighted sum of five signals that can be explained line by line. This also means cidx cannot answer conceptual questions such as "where is auth handled?".
+
+## How fast is it?
+
+On Django (3,043 files), a full index takes 30.5 seconds with a warm file cache, and exact lookups have a p95 near 40 ms. Ranked search and the repo map are slower. All measured numbers, including the ones that miss their target, are on the [Benchmarks](/docs/benchmarks/) page.
+
+## Which MCP clients work?
+
+Claude Code is the one client that has been tested: one command, `claude mcp add cidx -- uvx cidx serve`. Any other client that can start a stdio server should work with the generic configuration in [MCP setup](/docs/mcp/#other-mcp-clients), but none has been tested.
+
+## Can one server handle several repositories?
+
+No. Add one server entry per repository, each with its own name.
+
+## What does `name-only` mean on a reference?
+
+cidx matched it by name alone: either one definition with that name exists in the repository, or none could be picked. Treat it as a lead and open the cited line.
+
+## Is it production ready?
+
+It is an alpha. It has a full test suite and a correctness check you can run yourself, and its [limitations](/docs/limitations/) are listed. The API may still change before 1.0.
+
+## How is it licensed?
+
+Apache-2.0.
+
+## Who builds it?
+
+[Gati Varshney](https://gativarshney.github.io). Contributions are welcome within the project's scope: see [Contributing](/docs/contributing/).

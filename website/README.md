@@ -25,6 +25,7 @@ Open <http://localhost:4321/>.
 | `npm run preview` | Serve the production build locally |
 | `npm run check` | Type-check Astro and TypeScript files |
 | `npm run capture -- --repo <click clone>` | Re-record the real cidx output the site displays |
+| `npm run gen:cli` | Regenerate the CLI reference from `cidx --help` |
 
 ## Deployment
 
@@ -67,7 +68,10 @@ Nothing shown as output is typed by hand.
   `scripts/capture.mjs`. It runs the cidx CLI, drives `cidx serve` through the
   official MCP TypeScript client, and reads the index cidx built. Each file
   records the cidx version, repository, commit, machine, and date.
+- `src/data/cli.json` is written by `scripts/gen-cli.mjs` from `cidx --help`.
 - `src/data/verification.ts` repeats numbers from `docs/verification.md`.
+  Change that file first, then this one. Every measurement the site states
+  must appear there.
 - The version comes from `../pyproject.toml`. The published version is read
   from the PyPI API at build time and refreshed in the browser.
 

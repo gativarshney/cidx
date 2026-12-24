@@ -1,0 +1,73 @@
+---
+title: Limitations and known issues
+description: "What cidx does not do, where it is slow, and the known rough edges, stated plainly so you can decide whether it fits."
+---
+
+cidx is an alpha with a deliberately small scope. This page lists what it does not do and what is rough.
+
+## By design
+
+### Two language families
+
+Python and TypeScript/JavaScript only. See [Supported languages](/docs/languages/).
+
+### No semantic search
+
+Retrieval works on names, references, and file structure. A question like "where is authentication handled?" has no name to look up, so it is a job for grep or for the agent's own reasoning. There are no embeddings, on purpose: they would require an API key, a model download, or a vector database.
+
+### No type checker
+
+References are matched by scope, imports, and names. The [confidence tag](/docs/tools/#confidence-tags) on each reference says which. A `name-only` match can be wrong when two unrelated things share a name.
+
+Method calls on objects, such as `obj.save()`, usually match by name only, because tying the call to a class needs type information. When nothing in an answer resolved, the answer says so. On Django, asking who calls `Model.save` returns 959 name matches and none resolved. For type-aware references, use a language server.
+
+### Read-only
+
+cidx has no tool that edits, renames, or runs code, and none is planned for v1.
+
+### One repository per server
+
+Each `cidx serve` process serves one repository.
+
+## Gaps in what is indexed
+
+- **TypeScript type-level declarations.** `interface`, `type`, and `enum` are not indexed. Functions, classes, methods, consts, and imports are.
+- **Namespace imports are not followed.** With `import * as core from './core.js'`, a call to `core.thing()` resolves by unique name at best, never through the import. Measured on zod, which uses this style heavily: 853 of 53,535 references resolved through an import.
+- **CommonJS exports.** `module.exports = {...}` binds nothing. `require(...)` calls do appear as references.
+- **Bare name mentions.** Passing a function as an argument, without calling it, is not a reference.
+- **Files over 1 MiB** are skipped. `cidx index` reports how many.
+- **Directories named `build`, `dist`, `venv`, and similar** are always skipped, even if your project keeps real source there.
+- **Minified JavaScript that is checked in** is indexed like any other file and adds noise.
+
+## Performance at scale
+
+### Freshness cost grows with the repository
+
+After a save, the saved file's own rows are replaced in about a third of a second on Django. Then references are re-resolved across the whole index. That second step takes milliseconds on a small project and about 1.5 seconds on Django (3,043 files), so back-to-back saves queue behind it. See [Benchmarks](/docs/benchmarks/).
+
+### Changes outside a watcher are caught only where an answer looks
+
+When nothing is running `cidx serve`, every answer re-checks the files it cites and names any that changed since indexing. A definition added in a file the answer does not cite stays invisible until `cidx index` or the watcher picks it up.
+
+### Ranked search and the repo map scan
+
+`search_symbols` and `repo_map` have a p95 near 135 ms at Django's size, above the project's own 50 ms target. Exact lookups stay under it.
+
+### `cidx index` always re-parses everything
+
+Only `cidx serve` updates incrementally. Running `cidx index` again costs a full build.
+
+## No agent-level result yet
+
+Everything measured so far is about single answers: how large they are and how long they take. Whether an agent solves more tasks, or spends less, with cidx connected is unmeasured. `scripts/claude_code_ab.py` exists to measure it, and no run has been published. See [Benchmarks](/docs/benchmarks/#agent-evaluations).
+
+## Known issues
+
+- **An edit in the last 100 ms before shutdown can be missed.** When the server stops, a save still inside the debounce window is not indexed until the next start, whose first sweep picks it up.
+- **`cidx serve` logs each request to stderr.** MCP clients ignore or log it. It is harmless, but it means the process is not silent when started by hand.
+- **Only Claude Code has been tested as a client.** Other MCP clients should work with the generic configuration, and none has been tried.
+- **Linux and Windows indexes are not yet proven identical.** A check that both build the same index for Django exists as a manual workflow, and only its Windows half has been run.
+
+## Reporting a problem
+
+Open an issue at [github.com/gativarshney/cidx/issues](https://github.com/gativarshney/cidx/issues). If `cidx check` reports drift, include its output: every drift report becomes a test case.

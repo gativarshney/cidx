@@ -1,0 +1,29 @@
+---
+// One captured cidx run: the command exactly as it was executed, then what it
+// printed. The data comes from scripts/capture.mjs, never from hand typing.
+import { Code } from '@astrojs/starlight/components';
+
+interface Props {
+	entry: { command: string; output: string };
+	/** Show only the first N lines of output and say how many were left out. */
+	max?: number;
+	lang?: string;
+}
+
+const { entry, max, lang = 'text' } = Astro.props;
+const lines = entry.output.split('\n');
+const shown = max && lines.length > max ? lines.slice(0, max).join('\n') : entry.output;
+const hidden = max && lines.length > max ? lines.length - max : 0;
+---
+
+<Code code={entry.command} lang="bash" />
+<Code code={shown} lang={lang} title="Output" wrap />
+{hidden > 0 && <p class="more">{hidden} more lines not shown.</p>}
+
+<style>
+	.more {
+		margin-top: 0.4rem;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+	}
+</style>

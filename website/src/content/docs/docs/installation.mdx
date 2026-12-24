@@ -1,0 +1,113 @@
+---
+title: Installation
+description: "Install cidx with pip or uv on Windows, macOS, or Linux, for Python 3.11, 3.12, and 3.13, or from source."
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+import Run from '../../../components/docs/Run.astro';
+import VersionNote from '../../../components/docs/VersionNote.astro';
+import demo from '../../../data/demo.json';
+
+<VersionNote />
+
+## Requirements
+
+| | |
+|---|---|
+| Python | 3.11, 3.12, or 3.13 |
+| Operating system | Windows, macOS, or Linux |
+| git | Recommended. cidx asks git which files are ignored. Without git it walks the directory tree instead. |
+
+Nothing else: no API key, no Docker, no database server, no account.
+
+cidx is a pure Python package. Its compiled parts (tree-sitter and the grammars) arrive as prebuilt wheels, so no compiler is needed.
+
+### What was tested where
+
+| Platform | Python | How |
+|---|---|---|
+| Windows 11 | 3.13 | The output shown on this site was captured here from the published package |
+| Ubuntu, macOS, Windows | 3.11, 3.12, 3.13 | The test suite runs on these nine combinations in CI |
+
+For the 0.1.0a3 release commit, eight of the nine CI jobs passed. The ninth, macOS with Python 3.12, was never assigned a runner, so that one combination is untested for this release.
+
+## With pip
+
+```bash
+pip install cidx
+```
+
+Check it:
+
+<Run entry={demo.cli.version} />
+
+### In a virtual environment
+
+<Tabs syncKey="os">
+  <TabItem label="Windows">
+    ```powershell
+    python -m venv .venv
+    .venv\Scripts\activate
+    pip install cidx
+    ```
+  </TabItem>
+  <TabItem label="macOS and Linux">
+    ```bash
+    python3 -m venv .venv
+    source .venv/bin/activate
+    pip install cidx
+    ```
+    This variant was not run on the machine used for this site. It is the standard form of the Windows commands, which were.
+  </TabItem>
+</Tabs>
+
+## With uv, nothing to install
+
+[uv](https://docs.astral.sh/uv/) can run cidx in a throwaway environment:
+
+```bash
+uvx cidx --version
+```
+
+Prefix any command the same way, for example `uvx cidx index --repo .`. This is the form most MCP configurations use, because the client does not need cidx on its PATH.
+
+## From source
+
+Use this to get the newest code, or to contribute.
+
+```bash
+git clone https://github.com/gativarshney/cidx
+cd cidx
+python -m venv .venv
+```
+
+Activate the environment as shown above, then:
+
+```bash
+pip install -e ".[dev]"
+```
+
+`[dev]` adds pytest, hypothesis, and ruff. Leave it out if you only want to run cidx.
+
+## Upgrade
+
+```bash
+pip install --upgrade cidx
+```
+
+If the index format changed between versions, cidx rebuilds the index the first time it opens it. That costs one full indexing run and needs no action from you.
+
+## Uninstall
+
+```bash
+pip uninstall cidx
+```
+
+Indexes live outside your repositories, in one folder per repository under your user cache:
+
+| Platform | Folder |
+|---|---|
+| Windows | `%LOCALAPPDATA%\cidx` |
+| macOS and Linux | `$XDG_CACHE_HOME/cidx`, or `~/.cache/cidx` when that variable is unset |
+
+`cidx stats --repo .` prints the exact file for one repository. Delete the folder to remove every index. cidx writes nothing else to your machine.

@@ -1,0 +1,103 @@
+---
+title: Troubleshooting
+description: "Fixes for the common problems: no index, missing tools in the agent, empty outlines, missing symbols, and slow first answers."
+---
+
+import Run from '../../../components/docs/Run.astro';
+import demo from '../../../data/demo.json';
+
+Start with these two commands. They tell you whether an index exists and whether it is correct.
+
+```bash
+cidx stats --repo .
+```
+
+```bash
+cidx check --repo .
+```
+
+## "no index for ..."
+
+<Run entry={demo.errors.noIndex} />
+
+The repository has not been indexed, or `--repo` points somewhere else than you think. Run `cidx index --repo <path>`. The index is keyed by the repository's real path, so a second checkout of the same project needs its own index.
+
+Through MCP, the same situation looks like this in every tool response: `cidx: no index for <path>`. Wait for `cidx serve` to finish its first build, or run `cidx index` yourself.
+
+## "is not a directory"
+
+<Run entry={demo.errors.notADirectory} />
+
+The path given to `--repo` does not exist. In an MCP config, check that the path is absolute.
+
+## The agent shows no cidx tools
+
+The client could not start the command.
+
+1. Run the same command in a terminal: `uvx cidx --version` or `cidx --version`. If that fails, the client cannot start it either.
+2. Check that `uvx` or `cidx` is on the PATH the client uses. Desktop apps often have a shorter PATH than your shell. Using the full path to the executable as `command` avoids the question.
+3. If the configuration passes `--repo`, check that it is an absolute path, with forward slashes on Windows. The Claude Code command passes none and must be run from the project folder.
+4. Check the JSON for syntax errors, then restart the client completely.
+5. From a checkout of the cidx repository, run the [smoke test](/docs/mcp/#check-it-without-an-agent).
+
+## An outline is empty for a file that exists
+
+<Run entry={demo.cli.missOutline} />
+
+Paths are accepted as you would write them: relative to the repository root, absolute, with backslashes, or without the extension. If the outline is still empty, the file is not in the index. The next section lists why.
+
+## "cited files changed on disk since indexing"
+
+An answer ends with a note like `cidx: 1 cited file changed on disk since indexing (src/app.py)`. A file the answer points into was edited after it was indexed, so its line numbers may be out of date. Re-read the file. If `cidx serve` is running it repairs the index on its own within seconds. Otherwise run `cidx index --repo .`.
+
+## "matched by its trailing name"
+
+<Run entry={demo.cli.importPath} />
+
+You gave a dotted name that no symbol has in full, and cidx matched its last part. Check that the row is the one you meant.
+
+## A file's symbols are missing
+
+One of these applies:
+
+- The file is not Python or TypeScript/JavaScript.
+- It is larger than 1 MiB.
+- It is ignored by `.gitignore`.
+- It sits in a directory that is always skipped: `.venv`, `venv`, `node_modules`, `build`, `dist`, or a tool cache.
+- The symbol is a kind cidx does not index, such as a TypeScript `interface`. See [Supported languages](/docs/languages/#not-indexed).
+
+## First answers after startup are incomplete
+
+`cidx serve` is still building a missing index. `index_age_ms` stays small while it does. Build the index beforehand with `cidx index` to avoid this.
+
+## Everything was re-indexed after an upgrade
+
+The index format changed between versions. cidx rebuilds rather than misread an old index. This happens once per upgrade.
+
+Running two different cidx versions against the same repository makes each one rebuild the other's index in turn. Use one version per repository.
+
+## A query finds nothing, but grep does
+
+<Run entry={demo.cli.miss} />
+
+This is expected for anything cidx does not index: local variables, strings, comments, bare mentions of a name, and unsupported languages. cidx reports the miss and recommends grep on purpose.
+
+## "a name is required unless using --repo-map"
+
+<Run entry={demo.errors.noName} />
+
+`cidx query` needs a symbol name, or a file path with `--outline`. Only `--repo-map` takes no name.
+
+## Only one mode at a time
+
+<Run entry={demo.errors.twoModes} />
+
+`--references`, `--outline`, and `--repo-map` cannot be combined.
+
+## `cidx check` reports drift
+
+That is a bug in cidx. Run `cidx index --repo .` to rebuild, and please [open an issue](https://github.com/gativarshney/cidx/issues) with the output of `cidx check`.
+
+## Still stuck
+
+Open an issue with the output of `cidx --version`, your Python version, and your operating system.

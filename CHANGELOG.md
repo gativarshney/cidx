@@ -7,6 +7,12 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Changed
+
+- Website: updated for 0.1.0a3 (line spans, true match counts, the
+  one-command Claude Code setup, numbers from `docs/verification.md` only)
+  and extended with full documentation pages.
+
 ## [0.1.0a3] - 2026-12-23
 
 Makes the answers themselves better for agents: definitions are cited as

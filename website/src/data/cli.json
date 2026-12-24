@@ -1,0 +1,30 @@
+{
+	"help": "usage: cidx [-h] [--version] {index,query,stats,check,serve} ...\n\nZero-config local code index for AI coding agents.\n\npositional arguments:\n  {index,query,stats,check,serve}\n    index               build or refresh the index for a repository\n    query               look up definitions, references, outlines, or the repo\n                        map\n    stats               show index size and location\n    check               verify the index exactly matches a cold rebuild\n    serve               run the MCP server over stdio, keeping the index fresh\n\noptions:\n  -h, --help            show this help message and exit\n  --version             show program's version number and exit",
+	"commands": [
+		{
+			"name": "index",
+			"summary": "build or refresh the index for a repository",
+			"help": "usage: cidx index [-h] [--repo REPO] [--json]\n\noptions:\n  -h, --help   show this help message and exit\n  --repo REPO  repository root (default: current directory)\n  --json       machine-readable output"
+		},
+		{
+			"name": "query",
+			"summary": "look up definitions, references, outlines, or the repo map",
+			"help": "usage: cidx query [-h] [--references | --outline | --repo-map] [--limit LIMIT]\n                  [--repo REPO] [--json]\n                  [name]\n\npositional arguments:\n  name           symbol name or qualified name; a file path with --outline\n\noptions:\n  -h, --help     show this help message and exit\n  --references   usage sites instead of definitions\n  --outline      every symbol in one file\n  --repo-map     repository shape by popularity\n  --limit LIMIT  maximum results (default 20)\n  --repo REPO    repository root (default: current directory)\n  --json         machine-readable output"
+		},
+		{
+			"name": "stats",
+			"summary": "show index size and location",
+			"help": "usage: cidx stats [-h] [--repo REPO] [--json]\n\noptions:\n  -h, --help   show this help message and exit\n  --repo REPO  repository root (default: current directory)\n  --json       machine-readable output"
+		},
+		{
+			"name": "check",
+			"summary": "verify the index exactly matches a cold rebuild",
+			"help": "usage: cidx check [-h] [--repo REPO] [--json]\n\noptions:\n  -h, --help   show this help message and exit\n  --repo REPO  repository root (default: current directory)\n  --json       machine-readable output"
+		},
+		{
+			"name": "serve",
+			"summary": "run the MCP server over stdio, keeping the index fresh",
+			"help": "usage: cidx serve [-h] [--repo REPO]\n\noptions:\n  -h, --help   show this help message and exit\n  --repo REPO  repository root (default: current directory)"
+		}
+	]
+}

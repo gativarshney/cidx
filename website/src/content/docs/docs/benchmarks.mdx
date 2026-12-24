@@ -1,0 +1,180 @@
+---
+title: Benchmarks
+description: "Measured indexing time, query latency, save-to-queryable time, and answer sizes for cidx on Django, with the commands to reproduce them. No agent-level result is published."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import { claudeCode, comparison, django, indexing, inputs, queries, saves, spans, tests, totals, TARGET_QUERY_MS } from '../../../data/verification';
+
+export const n = (value) => value.toLocaleString('en-US');
+
+Every number on this page is copied from [docs/verification.md](https://github.com/gativarshney/cidx/blob/main/docs/verification.md) in the repository, which records the command behind each one. Numbers that miss the project's own targets are shown as measured.
+
+These are measurements of cidx itself and of single answers. They are not agent results: see [Agent evaluations](#agent-evaluations).
+
+## Setup
+
+| | |
+|---|---|
+| Machine | {django.machine} |
+| Repository | [{django.repository}](https://github.com/django/django) at `{django.commit.slice(0, 7)}` |
+| Size | {n(django.files)} files, {n(django.symbols)} symbols, {n(django.refs)} references |
+
+## Indexing
+
+Measured {indexing.measured}.
+
+| Step | Measured |
+|---|---|
+| `cidx index`, empty cache, warm file cache | {indexing.coldWarmCacheSeconds} s |
+| `cidx index`, empty cache, cold file cache | {indexing.coldColdCacheSeconds.join(' s and ')} s |
+| `cidx index` again over the existing index | {indexing.reindexSeconds.join(' to ')} s, three runs |
+| `cidx serve` from an empty cache until every file is indexed | {indexing.serveFromEmptySeconds} s |
+| `cidx check` | {indexing.checkSeconds.join(' s, ')} s, no drift |
+
+The first run depends on the operating system's file cache: reading a freshly cloned repository from disk is much slower than re-reading one already in memory.
+
+## Query latency
+
+p95 over 60 samples each, through the same library functions the CLI and the MCP server use. The project's target is a p95 under {TARGET_QUERY_MS} ms.
+
+<table>
+	<thead>
+		<tr><th>Query</th><th>p95</th><th>Under {TARGET_QUERY_MS} ms</th><th>Measured</th></tr>
+	</thead>
+	<tbody>
+		{queries.map((query) => (
+			<tr><td><code>{query.name}</code></td><td>{query.p95} ms</td><td>{query.p95 < TARGET_QUERY_MS ? 'yes' : 'no'}</td><td>{query.measured}</td></tr>
+		))}
+	</tbody>
+</table>
+
+`search_symbols` and `repo_map` scan: one runs a substring match over every symbol name, the other aggregates over every reference. Both grow with the repository.
+
+## Save to queryable
+
+Measured {saves.measured}, through the real file watcher.
+
+| Case | Measured |
+|---|---|
+| One isolated save | {saves.isolatedSeconds} s |
+| 10 saves back to back, p50 | {saves.backToBackP50Seconds} s |
+| 10 saves back to back, p95 | {saves.backToBackP95Seconds} s |
+
+The saved file's own rows are committed first, so its definitions are queryable about a third of a second after the save. Then references are re-resolved across the whole index, which takes {saves.resolveSeconds.join(' to ')} s at this size, and a save that arrives during that step waits for it.
+
+<Aside>
+The project's design target for save to queryable is not met at Django's size. This is listed under [Limitations](/docs/limitations/#freshness-cost-grows-with-the-repository).
+</Aside>
+
+## What an answer costs to read
+
+Tokens are estimated as characters / 4 everywhere on this page.
+
+### Line spans
+
+Measured {spans.measured}. A symbol answer cites `path:start-end`, so an agent can read just the definition.
+
+| Reading a definition | Median tokens |
+|---|---|
+| Its cited line span | {spans.spanMedianTokens} |
+| Its whole file | {n(spans.fileMedianTokens)} |
+
+Across Django's {n(spans.definitions)} non-test Python functions, methods, and classes. For example, `{spans.example.name}` is `{spans.example.path}:{spans.example.start}-{spans.example.end}`: about {spans.example.spanTokens} tokens, in a {n(spans.example.fileLines)}-line file of about {n(spans.example.fileTokens)} tokens.
+
+### The same question with grep and with cidx
+
+Measured {comparison.measured} with ripgrep. Only the size of each command's output is compared.
+
+<table>
+	<thead>
+		<tr><th>Question</th><th>ripgrep</th><th>cidx</th></tr>
+	</thead>
+	<tbody>
+		{comparison.rows.map((row) => (
+			<tr>
+				<td>{row.question}</td>
+				<td><code>{row.grep.command}</code><br />{n(row.grep.lines)} lines, about {n(row.grep.tokens)} tokens</td>
+				<td><code>{row.cidx.command}</code><br />{row.cidx.lines} {row.cidx.lines === 1 ? 'line' : 'lines'}, about {n(row.cidx.tokens)} tokens</td>
+			</tr>
+		))}
+		<tr>
+			<td>Where is {comparison.assignment.name} defined?</td>
+			<td>A <code>def</code> or <code>class</code> search: {comparison.assignment.grepLines} lines</td>
+			<td><code>{comparison.assignment.cidxRow}</code></td>
+		</tr>
+	</tbody>
+</table>
+
+Three things this comparison does not show in cidx's favor:
+
+- **Speed.** One `rg` over the repository took {comparison.speed.rgMs} ms and one `cidx query` {comparison.speed.cidxMs} ms including Python startup. cidx is not faster than grep.
+- **Unique names.** For `{comparison.grepWins.name}`, a `def` search finds the definition in one line, about {comparison.grepWins.defSearchTokens} tokens. grep wins there.
+- **Method calls.** Asked who calls `{comparison.methodCalls.name}`, cidx returns {n(comparison.methodCalls.nameMatches)} name matches, {comparison.methodCalls.resolved} of them resolved to `{comparison.methodCalls.name}`. The answer says so.
+
+### True match counts
+
+Measured {totals.measured}. `total_matches` in a truncated answer used to report the size of the fetched page. It now reports the number of matches in the index.
+
+<table>
+	<thead>
+		<tr><th>Call</th><th>Reported before</th><th>True count</th></tr>
+	</thead>
+	<tbody>
+		{totals.rows.map((row) => (
+			<tr><td><code>{row.call}</code></td><td>{n(row.before)}</td><td>{n(row.now)}</td></tr>
+		))}
+	</tbody>
+</table>
+
+### Inputs as agents write them
+
+Measured {inputs.measured}. {inputs.calls} calls were sent to the real server with names and paths written loosely: call syntax, import-style paths, absolute and backslashed file paths, a path with a `:line` suffix, an empty query, a very long query. Before the fix, {inputs.failedBefore} of the {inputs.calls} came back as a miss or as junk. Now all {inputs.calls} are handled.
+
+## Correctness
+
+{tests.count} tests as of {tests.measured}, including a property-based suite that asserts the incremental index equals a cold rebuild after random sequences of writes, deletes, and renames. `cidx check` reported no drift on Django after every path exercised in the record: a cold build, a re-index, an index built by `cidx serve`, and a watcher-maintained index after edits.
+
+## Agent evaluations
+
+**No agent-level result is published.** Nothing on this site says that an agent solves more tasks, uses fewer tokens, or costs less with cidx, because that has not been measured.
+
+The repository contains a script that measures it: `scripts/claude_code_ab.py` asks every benchmark task twice through the real Claude Code CLI, once with only its built-in search tools and once with cidx connected. Same model, same prompt, same repository. Each episode is logged as one line of raw JSONL, and the result table is recomputed from that log alone.
+
+To run it yourself, from a checkout of the repository, in a normal terminal where `claude` is logged in:
+
+```bash
+python scripts/clone_datasets.py
+```
+
+```bash
+python scripts/claude_code_ab.py --limit 4
+```
+
+```bash
+python scripts/claude_code_ab.py
+```
+
+The first command fetches the pinned task repositories. The second is a quick look at four tasks. The third runs the dev split once. It uses whatever account `claude` is logged in to.
+
+What has been checked so far, with Claude Code {claudeCode.version} on {claudeCode.os} ({claudeCode.measured}): the session the script builds for its cidx arm connects to the server and lists Grep, Glob, Read, and the five cidx tools. No episode has been run.
+
+One thing to know before reading any future result: the 21 dev tasks live in repositories of 78 to 409 indexed files, which is the size where cidx is expected to help least.
+
+[benchmark/methodology.md](https://github.com/gativarshney/cidx/blob/main/benchmark/methodology.md) holds the rules for publishing a result: raw logs alongside every table, every number recomputable from the logs, and losses shown as prominently as wins.
+
+## Reproduce the engine measurements
+
+```bash
+git clone --depth 1 https://github.com/django/django.git django
+```
+
+```bash
+cidx index --repo django
+```
+
+```bash
+cidx check --repo django
+```
+
+The record lists the remaining commands and which timers produced the phase breakdowns. Your numbers will differ with your hardware and with what else the machine is doing.

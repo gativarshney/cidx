@@ -1,0 +1,72 @@
+---
+title: Supported languages
+description: "cidx indexes Python and TypeScript/JavaScript. This page lists the file extensions and exactly what is extracted from each language."
+---
+
+cidx indexes two language families. Other files are not indexed and are invisible to every tool.
+
+## File extensions
+
+| Language | Extensions |
+|---|---|
+| Python | `.py`, `.pyi` |
+| JavaScript | `.js`, `.jsx`, `.mjs`, `.cjs` |
+| TypeScript | `.ts`, `.mts`, `.cts` |
+| TSX | `.tsx` |
+
+Files are parsed with tree-sitter, which tolerates broken code. A file with a syntax error is still indexed, minus the part that could not be recovered.
+
+## Symbol kinds
+
+Every symbol has one of five kinds.
+
+| Kind | Python | TypeScript and JavaScript |
+|---|---|---|
+| `function` | `def` at module level, and nested `def` | Function declarations, and arrow or function expressions bound to a variable |
+| `class` | `class` | `class` |
+| `method` | A `def` whose nearest enclosing definition is a class | Methods, and class fields that hold a function |
+| `const` | Module-level and class-level assignments | Module-level and class-level `const`, `let`, `var`, and non-function class fields |
+| `import` | `import x`, `from x import y` | `import`, and re-exports such as `export { x } from 'mod'` |
+
+Qualified names join the enclosing definitions with dots: `Context.invoke`.
+
+Not symbols: local variables inside functions, and Python imports inside functions.
+
+## References
+
+A reference is a place where a name is used in a way cidx can prove.
+
+| Usage | Python | TypeScript and JavaScript |
+|---|---|---|
+| Calls | `f()`, `obj.f()` | `f()`, `obj.f()` |
+| Construction | (a call) | `new C()` |
+| Decorators | `@deco`, `@mod.deco` | `@deco`, `@ns.deco` |
+| Inheritance | Base classes | `extends`, `implements` |
+| JSX | n/a | `<Component />`, uppercase names only |
+
+A bare mention of a name, such as passing a function as an argument, is not indexed.
+
+## Imports and resolution
+
+cidx follows an import to its source file when it can, which produces the `[import]` confidence tag.
+
+| Form | Followed |
+|---|---|
+| `from pkg.mod import name` | Yes |
+| `from .mod import name`, `from ..mod import name` | Yes |
+| `import pkg` | No. It binds a module, not a symbol. |
+| `import { x } from './mod'` | Yes. Tries `.ts`, `.tsx`, `.js`, `.jsx`, and `index` files. |
+| `import { x } from './mod.js'` | Yes. Maps the emitted extension back to the TypeScript source. |
+| `import x from 'some-package'` | No. Packages live in `node_modules`, which is not indexed. |
+| `import * as ns from './mod'` | No. See [Limitations](/docs/limitations/). |
+
+## Not indexed
+
+- TypeScript `interface`, `type`, and `enum` declarations.
+- CommonJS exports (`module.exports = ...`). A `require(...)` call does appear as a reference.
+- `export * from 'mod'`.
+- Any other language.
+
+## Adding a language
+
+v1 is fixed at these two families. The mechanics, for forks and for a future version, are described in [Contributing](/docs/contributing/#how-a-language-is-wired-in).

@@ -26,10 +26,40 @@ export default defineConfig({
 				{ icon: 'github', label: 'GitHub', href: 'https://github.com/gativarshney/cidx' },
 			],
 			customCss: ['./src/styles/fonts.css', './src/styles/tokens.css', './src/styles/starlight.css'],
+			components: { Footer: './src/components/docs/DocsFooter.astro' },
+			editLink: { baseUrl: 'https://github.com/gativarshney/cidx/edit/main/website/' },
+			lastUpdated: true,
 			sidebar: [
 				{
 					label: 'Start here',
-					items: [{ label: 'Quickstart', slug: 'docs/quickstart' }],
+					items: [
+						{ label: 'Quickstart', slug: 'docs/quickstart' },
+						{ label: 'Installation', slug: 'docs/installation' },
+					],
+				},
+				{
+					label: 'Using cidx',
+					items: [
+						{ label: 'CLI reference', slug: 'docs/cli' },
+						{ label: 'MCP setup', slug: 'docs/mcp' },
+						{ label: 'The five tools', slug: 'docs/tools' },
+						{ label: 'Configuration', slug: 'docs/configuration' },
+					],
+				},
+				{
+					label: 'Reference',
+					items: [
+						{ label: 'Supported languages', slug: 'docs/languages' },
+						{ label: 'How it works', slug: 'docs/how-it-works' },
+						{ label: 'Benchmarks', slug: 'docs/benchmarks' },
+						{ label: 'Limitations', slug: 'docs/limitations' },
+						{ label: 'Troubleshooting', slug: 'docs/troubleshooting' },
+						{ label: 'FAQ', slug: 'docs/faq' },
+					],
+				},
+				{
+					label: 'Project',
+					items: [{ label: 'Contributing', slug: 'docs/contributing' }],
 				},
 			],
 		}),

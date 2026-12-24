@@ -1,0 +1,120 @@
+---
+// The architecture diagram on the "How it works" page. Plain inline SVG that
+// follows the docs theme through Starlight's colour variables.
+const boxes = [
+	{ id: 'saves', x: 10, y: 20, w: 150, h: 56, title: 'File saves, git ops', sub: 'your editor', quiet: true },
+	{ id: 'watcher', x: 205, y: 20, w: 170, h: 56, title: 'Watcher', sub: 'debounce 100 ms per path' },
+	{ id: 'incremental', x: 420, y: 20, w: 190, h: 56, title: 'Incremental engine', sub: 'hash, parse, 1 transaction' },
+	{ id: 'command', x: 10, y: 110, w: 150, h: 56, title: 'cidx index', sub: 'you, or the first sweep', quiet: true },
+	{ id: 'cold', x: 205, y: 110, w: 170, h: 56, title: 'Cold indexer', sub: 'full walk, honors .gitignore' },
+	{ id: 'extract', x: 420, y: 110, w: 190, h: 56, title: 'tree-sitter extractors', sub: 'symbols and references' },
+	{ id: 'store', x: 205, y: 215, w: 405, h: 64, title: 'SQLite index (WAL, FTS5)', sub: 'files · symbols · refs, outside your repository', strong: true },
+	{ id: 'sweep', x: 640, y: 215, w: 130, h: 64, title: 'Sweep', sub: 'every 30 s', quiet: true },
+	{ id: 'query', x: 205, y: 325, w: 405, h: 56, title: 'Query layer', sub: 'resolve, rank, trim to the token budget' },
+	{ id: 'cli', x: 205, y: 425, w: 180, h: 52, title: 'CLI', sub: 'cidx query, check, stats' },
+	{ id: 'mcp', x: 430, y: 425, w: 180, h: 52, title: 'MCP server', sub: '5 read-only tools, stdio' },
+	{ id: 'agent', x: 640, y: 425, w: 130, h: 52, title: 'Your agent', sub: 'path:start-end answers', quiet: true },
+];
+// [x1, y1, x2, y2]
+const arrows = [
+	[160, 48, 203, 48],
+	[375, 48, 418, 48],
+	[160, 138, 203, 138],
+	[375, 138, 418, 138],
+	[515, 76, 515, 108],
+	[515, 166, 515, 213],
+	[705, 215, 705, 60, 612, 60],
+	[407, 279, 407, 323],
+	[295, 381, 295, 423],
+	[520, 381, 520, 423],
+	[610, 451, 638, 451],
+];
+---
+
+<figure class="architecture">
+	<svg viewBox="0 0 780 495" role="img" aria-labelledby="architecture-title architecture-desc">
+		<title id="architecture-title">cidx architecture</title>
+		<desc id="architecture-desc">
+			File saves reach a watcher that debounces them and passes paths to the incremental engine. The
+			cidx index command runs the cold indexer. Both use the tree-sitter extractors and write rows to
+			one SQLite index stored outside the repository. A sweep every 30 seconds feeds the incremental
+			engine again. The query layer reads the index, resolves, ranks and trims results, and serves
+			them through the CLI and through an MCP server with five read-only tools used by your agent.
+		</desc>
+		<defs>
+			<marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path d="M0 0 10 5 0 10z" class="head"></path>
+			</marker>
+		</defs>
+		{arrows.map((points) => (
+			<polyline class="arrow" points={points.reduce((text, value, index) => text + (index % 2 ? ',' : ' ') + value, '').trim()} marker-end="url(#arrowhead)" />
+		))}
+		{boxes.map((box) => (
+			<g class:list={['box', { quiet: box.quiet, strong: box.strong }]}>
+				<rect x={box.x} y={box.y} width={box.w} height={box.h} rx="10"></rect>
+				<text class="title" x={box.x + box.w / 2} y={box.y + box.h / 2 - 4}>{box.title}</text>
+				<text class="sub" x={box.x + box.w / 2} y={box.y + box.h / 2 + 14}>{box.sub}</text>
+			</g>
+		))}
+	</svg>
+</figure>
+
+<style>
+	.architecture {
+		margin: 1.5rem 0;
+		padding: 1rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 12px;
+		background: var(--sl-color-gray-6);
+		overflow-x: auto;
+	}
+
+	svg {
+		display: block;
+		width: 100%;
+		min-width: 620px;
+		height: auto;
+	}
+
+	.box rect {
+		fill: var(--sl-color-black);
+		stroke: var(--sl-color-gray-4);
+		stroke-width: 1.2;
+	}
+
+	.box.quiet rect {
+		fill: none;
+		stroke-dasharray: 4 4;
+	}
+
+	.box.strong rect {
+		stroke: var(--sl-color-accent);
+		stroke-width: 1.8;
+	}
+
+	text {
+		text-anchor: middle;
+		font-family: var(--sl-font);
+	}
+
+	.title {
+		font-size: 14px;
+		font-weight: 600;
+		fill: var(--sl-color-white);
+	}
+
+	.sub {
+		font-size: 11.5px;
+		fill: var(--sl-color-gray-3);
+	}
+
+	.arrow {
+		fill: none;
+		stroke: var(--sl-color-gray-3);
+		stroke-width: 1.4;
+	}
+
+	.head {
+		fill: var(--sl-color-gray-3);
+	}
+</style>

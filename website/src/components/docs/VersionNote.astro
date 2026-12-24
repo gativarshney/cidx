@@ -1,0 +1,17 @@
+---
+// Shown only while the version on PyPI lags the version these docs describe.
+import { Aside } from '@astrojs/starlight/components';
+import { liveMeta, sourceVersion } from '../../util/site';
+
+const { pypiVersion } = await liveMeta();
+const version = sourceVersion();
+---
+
+{pypiVersion !== null && pypiVersion !== version && (
+	<Aside type="caution" title={`PyPI currently serves ${pypiVersion}`}>
+		These docs describe cidx {version}, the version in the repository. Until {version} is published,
+		<code>pip install cidx</code> and <code>uvx cidx</code> install {pypiVersion}, which is slower at
+		re-indexing and at keeping a large repository fresh. To get {version} now, install from source
+		(see <a href={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/docs/installation/#from-source`}>Installation</a>).
+	</Aside>
+)}

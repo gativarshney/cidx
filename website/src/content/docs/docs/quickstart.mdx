@@ -1,0 +1,76 @@
+---
+title: Quickstart
+description: "Install cidx, index a repository, run your first queries, and connect an MCP client, in about five minutes."
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Run from '../../../components/docs/Run.astro';
+import VersionNote from '../../../components/docs/VersionNote.astro';
+import demo from '../../../data/demo.json';
+
+You need Python 3.11 or newer. git on your PATH is recommended, because cidx uses it to honor `.gitignore`.
+
+<VersionNote />
+
+The output on this page is real. It was captured by running {demo.provenance.cidx} on
+[pallets/click](https://github.com/pallets/click) at commit `{demo.provenance.commit.slice(0, 7)}`.
+
+<Steps>
+
+1. **Install**
+
+   ```bash
+   pip install cidx
+   ```
+
+   Or run it without installing, with [uv](https://docs.astral.sh/uv/):
+
+   ```bash
+   uvx cidx --version
+   ```
+
+2. **Index a repository**
+
+   Run this from the repository root.
+
+   <Run entry={demo.cli.index} />
+
+   The index is one SQLite file in your user cache. Nothing is written inside the repository.
+
+3. **Find a definition**
+
+   <Run entry={demo.cli.definition} />
+
+   Each row is `qualified name`, `kind`, `path:start-end`, `signature`. The span is the whole definition, so you can read just those lines.
+
+4. **Find who uses something**
+
+   <Run entry={demo.cli.limit} />
+
+   The tag in brackets says how each usage was matched. See [confidence tags](/docs/tools/#confidence-tags).
+
+5. **Outline a file**
+
+   <Run entry={demo.cli.outline} max={12} />
+
+6. **Connect your agent**
+
+   For Claude Code, run this from your project folder. No path is needed:
+
+   ```bash
+   claude mcp add cidx -- uvx cidx serve
+   ```
+
+   Restart Claude Code. It now has five read-only tools. Other MCP clients take a JSON block instead: see [MCP setup](/docs/mcp/#other-mcp-clients).
+
+7. **Check the index any time**
+
+   <Run entry={demo.cli.check} />
+
+</Steps>
+
+## Next
+
+- [CLI reference](/docs/cli/): every command and flag.
+- [The five tools](/docs/tools/): what your agent receives.
+- [Limitations](/docs/limitations/): what cidx does not do.

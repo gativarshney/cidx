@@ -1,0 +1,78 @@
+---
+title: How it works
+description: "The architecture of cidx, component by component, with the reason behind each design decision."
+---
+
+import Architecture from '../../../components/docs/Architecture.astro';
+
+cidx turns source files into rows in a SQLite database, keeps those rows equal to what a fresh build would produce, and answers lookups from them. Two front ends, the CLI and the MCP server, call the same library functions.
+
+<Architecture />
+
+## 1. Parsing: tree-sitter
+
+Each file is read as bytes and parsed with tree-sitter. What to extract is written as tree-sitter query files (`.scm`), one per grammar. Python code then works out what queries cannot see: qualified names, method versus function, and scope.
+
+**Why.** An index that updates on every save sees a lot of broken code. tree-sitter recovers from syntax errors and still returns a tree, so a half-typed file stays indexed. Python's own `ast` module raises on the first error and handles one language. Language servers were rejected as too heavy for a zero-config tool. Prebuilt grammar wheels mean no compiler, which keeps Windows a first-class platform.
+
+## 2. Storage: one SQLite file
+
+Four tables: `files`, `symbols`, `refs`, and an FTS5 table for fuzzy name search. The database runs in WAL mode and lives in your user cache, never in the repository.
+
+**Why.** The index has to survive restarts, update atomically, and need no setup. SQLite ships with Python and provides all three. WAL mode lets the watcher write while the MCP server reads. JSON files were rejected because they cannot update atomically, and a server database would break the zero-config promise. Storing the file outside the repository means no stray files in git and nothing to add to `.gitignore`.
+
+## 3. Staying fresh: content hashes and one transaction per file
+
+When a path changes, cidx hashes the file (BLAKE2b). If the hash matches the stored one, it stops. Otherwise it parses the file and, in a single transaction, deletes that file's old rows and inserts the new ones. A deleted or renamed file is the same operation with nothing to insert.
+
+**Why.** The hash makes the common case free: a branch switch touches thousands of files, and most of them did not change. One transaction per file means a crash can never leave a file half-indexed. The transaction rolls back and the old rows stay.
+
+## 4. The watcher and its sweep
+
+`cidx serve` watches the repository. A save waits 100 ms, so a burst of writes to one file becomes one update. Every 30 seconds a sweep lists the repository again, re-hashes everything, and removes rows for files that are gone.
+
+**Why.** Operating systems drop file events under load, for example during a large checkout. A watcher alone would silently go stale. The sweep is the slow path that guarantees the index catches up, and the hash check keeps it cheap. The sweep is also how `serve` builds an index that does not exist yet.
+
+## 5. Resolving references, with confidence tags
+
+After any change, cidx matches every reference to a definition with a fixed cascade:
+
+1. A definition with that name in the same file: `exact`.
+2. An import of that name, followed to its source file: `import`.
+3. Exactly one definition with that name in the whole repository: `name-only`.
+4. Otherwise unresolved, also tagged `name-only`, with no target.
+
+**Why.** A type checker would be more precise and far heavier. cidx states how each match was made, so the agent can weigh it. Resolution is recomputed over the whole index after every change, which is what lets an incrementally updated index match a fresh one exactly. The cost is covered in [Limitations](/docs/limitations/#freshness-cost-grows-with-the-repository).
+
+## 6. Ranking, line spans, and token budgets
+
+`search_symbols` scores candidates with a weighted sum of five signals: match tier, symbol kind, reference count, path locality to recently changed files, and edit recency. Every symbol is cited as `path:start-end`, the full extent of its definition. Every tool then trims its rows to `max_tokens` and appends a truncation marker with the true match count and a freshness stamp.
+
+**Why.** An agent's context window is the scarce resource. When 400 symbols match, the tool should return the best 20 and say how many there were. The line span matters more than the ranking: an answer that gives only the first line is followed by an expensive read of the whole file. On Django, reading the cited span costs a median 72 tokens, against 4,168 for the file (estimated as characters / 4). The scorer is a plain weighted sum with no model behind it, so every ranking can be explained. There are no embeddings, because they would need an API key, a model download, or a vector database.
+
+## 7. The MCP server: five read-only tools
+
+The server uses the official MCP Python SDK over stdio. It exposes `search_symbols`, `find_definition`, `find_references`, `outline_file`, and `repo_map`. Each call opens its own read connection. At startup it sends the client a short set of instructions: when to prefer cidx over grep, and when not to.
+
+**Why.** Repository files can contain text written to manipulate an agent. A server with no write or execute tool cannot be made to change or run anything, whatever a file says. Every miss returns a normal response that recommends grep, so the worst case with cidx installed equals not having it.
+
+## 8. Answers re-check the files they cite
+
+Before an answer is returned, cidx checks each file it cites: one `stat`, and a content hash only when the modification time no longer matches the index. If a file changed, the answer names it in a note. The index is not repaired on this path. Queries stay read-only, and repair is the watcher's job or `cidx index`'s.
+
+**Why.** The freshness stamp says when the index was last written, not whether the disk has changed since. Without a watcher running, an index can outlive its files and keep citing lines that moved. A confident wrong line number is worse than no answer. The check costs under a millisecond for the 30 or so files a typical answer cites.
+
+## The invariant
+
+One rule sits above the rest: the incrementally maintained index must always equal what a cold rebuild would produce.
+
+It is enforced in two ways:
+
+- **A property-based test suite.** Hypothesis generates random sequences of writes, deletes, and renames over Python, TypeScript, TSX, and JavaScript files, including broken syntax and ignored directories. After each sequence it asserts the live index equals a cold rebuild, row for row.
+- **`cidx check`.** The same comparison, on your repository, whenever you want it.
+
+**Why.** A stale index is worse than no index, because the agent trusts it. This rule is what the design decisions above are for.
+
+## Further reading
+
+The repository holds the full record: [ARCHITECTURE.md](https://github.com/gativarshney/cidx/blob/main/ARCHITECTURE.md) for the design, and [DECISIONS.md](https://github.com/gativarshney/cidx/blob/main/DECISIONS.md) for every decision with its date and the alternatives that were rejected.

@@ -1,0 +1,56 @@
+---
+// Starlight's own footer (pagination, edit link), then the site footer that
+// appears on every page.
+import Default from '@astrojs/starlight/components/Footer.astro';
+import { AUTHOR, href, LICENSE_URL, PYPI_URL, REPO_URL } from '../../util/site';
+---
+
+<Default><slot /></Default>
+
+<footer class="site-footer">
+	<p>
+		Built by <a href={AUTHOR.portfolio}>{AUTHOR.name}</a>
+		<span aria-hidden="true">·</span>
+		<a href={AUTHOR.linkedin} rel="me">LinkedIn</a>
+		<span aria-hidden="true">·</span>
+		<a href={AUTHOR.github} rel="me">GitHub</a>
+		<span aria-hidden="true">·</span>
+		<a href={AUTHOR.portfolio} rel="me">Portfolio</a>
+	</p>
+	<p>
+		<a href={REPO_URL}>cidx repository</a>
+		<span aria-hidden="true">·</span>
+		<a href={PYPI_URL}>PyPI</a>
+		<span aria-hidden="true">·</span>
+		<a href={LICENSE_URL}>License (Apache-2.0)</a>
+		<span aria-hidden="true">·</span>
+		<a href={href('/docs/contributing/')}>Contributing</a>
+	</p>
+</footer>
+
+<style>
+	.site-footer {
+		margin-top: 2.5rem;
+		padding-top: 1.25rem;
+		border-top: 1px solid var(--sl-color-gray-5);
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+	}
+
+	.site-footer p {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.6rem;
+		margin: 0.35rem 0;
+	}
+
+	.site-footer a {
+		color: var(--sl-color-gray-2);
+		text-decoration: none;
+	}
+
+	.site-footer a:hover {
+		color: var(--sl-color-accent-high);
+		text-decoration: underline;
+	}
+</style>

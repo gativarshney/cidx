@@ -1,0 +1,94 @@
+---
+title: MCP setup
+description: "Connect cidx to Claude Code with one command, or to any MCP client that can start a stdio server."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import { claudeCode } from '../../../data/verification';
+
+cidx is an [MCP](https://modelcontextprotocol.io) server that talks over stdio. Your client starts `cidx serve` as a child process, discovers five read-only tools, and stops the process when it exits.
+
+## Claude Code
+
+From your project folder:
+
+```bash
+claude mcp add cidx -- uvx cidx serve
+```
+
+No path is needed. Claude Code starts the server in the project folder, and cidx indexes the folder it is started in. Restart Claude Code afterwards.
+
+Run `uvx cidx --version` once beforehand, so the first start is not spent downloading the package.
+
+Check the connection:
+
+```bash
+claude mcp get cidx
+```
+
+It should report `Status: ✔ Connected`. The tools appear to the agent as `mcp__cidx__search_symbols`, `mcp__cidx__find_definition`, and so on.
+
+To share the setup with a team, add `--scope project`, which writes a `.mcp.json` file at the project root:
+
+```bash
+claude mcp add --scope project cidx -- uvx cidx serve
+```
+
+<Aside title="What was verified">
+With Claude Code {claudeCode.version} on {claudeCode.os} ({claudeCode.measured}): after `claude mcp add`, `claude mcp get cidx` reported Connected, the server indexed the project folder with no `--repo`, and a headless session listed Grep, Glob, Read, and the five cidx tools. Not yet observed: a logged-in agent choosing those tools during a task. See [Benchmarks](/docs/benchmarks/#agent-evaluations).
+</Aside>
+
+## Other MCP clients
+
+Any client that can start a stdio server takes the same two facts: a command and its arguments. Because such a client usually does not start cidx from inside your repository, give the repository as an absolute path.
+
+```json
+{
+  "mcpServers": {
+    "cidx": {
+      "command": "uvx",
+      "args": ["cidx", "serve", "--repo", "/absolute/path/to/repo"]
+    }
+  }
+}
+```
+
+With cidx installed by pip, use `"command": "cidx"` and `"args": ["serve", "--repo", "/absolute/path/to/repo"]`.
+
+- **Forward slashes on Windows.** `C:/code/myrepo` needs no escaping in JSON.
+- **One server per repository.** To use cidx on two repositories, add two entries with different names.
+
+<Aside type="caution" title="Untested">
+Only Claude Code has been tested as a client. The server itself is exercised by the official MCP Python client in the test suite, and by the official MCP TypeScript client when this site's examples are captured: both start `cidx serve`, list the five tools, and call them. Where each client keeps its config file, and whether it uses the `mcpServers` key, is for that client's own documentation.
+</Aside>
+
+## Build the index first (optional)
+
+`cidx serve` builds a missing index by itself, but answers are partial until that finishes. To avoid the wait, run this from the repository root:
+
+```bash
+cidx index --repo .
+```
+
+## Check it without an agent
+
+From a checkout of the cidx repository, this script starts the server the way a client does, lists the tools, and calls one:
+
+```bash
+python scripts/mcp_smoke.py --repo /absolute/path/to/repo
+```
+
+It exits non-zero unless exactly the five tools are registered. Add `--command "uvx cidx"` to test the published package.
+
+## What the agent is told
+
+At startup the server sends the client a short set of instructions: when to prefer cidx over grep, that cited line ranges are meant to be read as ranges, when grep is the better tool, and that `[name-only]` references are unverified. The full text is on [The five tools](/docs/tools/#what-the-server-tells-the-agent).
+
+## While it runs
+
+- A save is debounced for 100 ms, then that file is re-indexed in one transaction.
+- A sweep every 30 seconds re-checks the whole tree, in case the operating system dropped an event.
+- Every response carries `index_age_ms`, the time since the newest file was indexed.
+- Before answering, cidx re-checks the files it cites and adds a note if any changed on disk since they were indexed.
+
+If something does not work, see [Troubleshooting](/docs/troubleshooting/).

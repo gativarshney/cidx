@@ -1,0 +1,156 @@
+---
+title: The five tools
+description: "What search_symbols, find_definition, find_references, outline_file, and repo_map take and return, with real responses."
+---
+
+import { Code } from '@astrojs/starlight/components';
+import demo from '../../../data/demo.json';
+import { spans, totals } from '../../../data/verification';
+
+export const call = (entry) => `${entry.tool}(${JSON.stringify(entry.arguments)})`;
+export const lines = (text, head, tail) => text.split('\n').slice(0, head).concat(['...'], text.split('\n').slice(-tail)).join('\n');
+
+All five tools are read-only. They look things up in the index and never write to, execute, or modify your repository.
+
+The responses on this page came from a real `cidx serve` process ({demo.provenance.cidx}), driven over MCP against [pallets/click](https://github.com/pallets/click).
+
+| Tool | Ask it | Required argument |
+|---|---|---|
+| `search_symbols` | You only roughly know a name | `query` |
+| `find_definition` | Where is this defined? | `name` |
+| `find_references` | Who uses this? | `name` |
+| `outline_file` | What is in this file? | `path` |
+| `repo_map` | What does this repository look like? | none |
+
+Every tool also accepts `max_tokens`, an integer that defaults to 700.
+
+## search_symbols
+
+Fuzzy search by name across functions, classes, methods, and consts. Results are ranked: exact matches first, then prefix, then substring, with reference count, symbol kind, path locality, and edit recency as further signals. An empty query is a miss.
+
+<Code code={call(demo.mcp.search)} lang="text" title="Call" />
+<Code code={demo.mcp.search.text} lang="text" title="Response" wrap />
+
+## find_definition
+
+Returns each definition with its line span and signature. Overloads appear as separate rows.
+
+<Code code={call(demo.mcp.definition)} lang="text" title="Call" />
+<Code code={demo.mcp.definition.text} lang="text" title="Response" wrap />
+
+The name does not have to be exact. These spellings all resolve:
+
+| You write | Example |
+|---|---|
+| A name or qualified name | `Context`, `Context.invoke` |
+| Call syntax | `Context.invoke()` |
+| An import-style path | `click.core.Context` |
+| Stray spaces or backticks around the name | `` `Context` `` |
+
+When a dotted name matches only by its trailing part, the response says so in a note:
+
+<Code code={call(demo.mcp.trailingName)} lang="text" title="Call" />
+<Code code={demo.mcp.trailingName.text} lang="text" title="Response" wrap />
+
+## find_references
+
+Every indexed usage of a name: calls, constructions, decorators, base classes, and JSX component usages. Resolved references come first, each with the definition it points to.
+
+<Code code={call(demo.mcp.references)} lang="text" title="Call" />
+<Code code={lines(demo.mcp.references.text, 6, 2)} lang="text" title="Response (middle rows left out here)" wrap />
+
+When none of the returned usages resolved to a definition, the response ends with a note that says so. This is the usual case for a method called on an object, because tying `obj.invoke()` to a class needs type information that cidx does not have:
+
+<Code code={call(demo.mcp.unresolved)} lang="text" title="Call" />
+<Code code={lines(demo.mcp.unresolved.text, 3, 3)} lang="text" title="Response (middle rows left out here)" wrap />
+
+## outline_file
+
+Every symbol in one file, in source order, each row starting with its line span.
+
+<Code code={call(demo.mcp.outlineSmall)} lang="text" title="Call" />
+<Code code={demo.mcp.outlineSmall.text} lang="text" title="Response" wrap />
+
+The path is accepted as you would write it: relative to the repository root, absolute, with backslashes, without its extension, or with a `:line` suffix copied from an earlier answer.
+
+## repo_map
+
+Files ordered by how many references from other files point into them, each with its first top-level symbols.
+
+<Code code={call(demo.mcp.repoMap)} lang="text" title="Call" />
+<Code code={demo.mcp.repoMap.text} lang="text" title="Response" wrap />
+
+## The response contract
+
+Every response is plain text: one result per line, then a short trailer, then any notes.
+
+### Line spans, not file bodies
+
+A symbol is cited as `path:start-end`, the full extent of its definition. A one-line definition shows a single number. cidx never returns source beyond the one-line signature. The agent reads the cited lines.
+
+The span is what keeps the follow-up read small. Across Django's {spans.definitions.toLocaleString('en-US')} non-test Python functions, methods, and classes, reading the cited span costs a median {spans.spanMedianTokens} tokens. Reading the whole file costs a median {spans.fileMedianTokens.toLocaleString('en-US')}. For example, `{spans.example.name}` is `{spans.example.path}:{spans.example.start}-{spans.example.end}`: about {spans.example.spanTokens} tokens of a {spans.example.fileLines.toLocaleString('en-US')}-line file of about {spans.example.fileTokens.toLocaleString('en-US')} tokens. Tokens are estimated as characters / 4. Measured {spans.measured}; see [Benchmarks](/docs/benchmarks/).
+
+### Token budget
+
+`max_tokens` is estimated as characters divided by 4. cidx keeps whole rows until the next one would not fit. The first row is always kept. When rows were cut, the trailer says so:
+
+<Code code={demo.mcp.truncatedSearch.text.split('\n').slice(-2).join('\n')} lang="text" title={`Trailer of ${call(demo.mcp.truncatedSearch)}`} />
+
+`total_matches` is the true number of matches in the index, not the number of rows the server fetched. Before 0.1.0a3 it reported the fetched page:
+
+<table>
+	<thead>
+		<tr><th>Call on Django</th><th>Reported before</th><th>True count, reported now</th></tr>
+	</thead>
+	<tbody>
+		{totals.rows.map((row) => (
+			<tr><td><code>{row.call}</code></td><td>{row.before.toLocaleString('en-US')}</td><td>{row.now.toLocaleString('en-US')}</td></tr>
+		))}
+	</tbody>
+</table>
+
+The trailer and the notes are not counted against the budget, so a 700-token budget yields a little more than 700 tokens.
+
+### Freshness stamp
+
+Every response carries `index_age_ms`: the milliseconds since the most recently indexed file was indexed. A large number on a repository nobody is editing is normal.
+
+### Notes
+
+After the trailer, a response can carry lines that start with `cidx:`.
+
+| Note | When |
+|---|---|
+| `cidx: no symbol is named '...'; matched by its trailing name ...` | A dotted name matched only by its last part. |
+| `cidx: none of these usages resolved ...` | `find_references` returned only name matches. |
+| `cidx: N cited files changed on disk since indexing (...)` | A file the answer cites changed after it was indexed, so its line numbers may be out of date. Re-read the file. A running `cidx serve` repairs the index on its own; otherwise run `cidx index`. |
+| `cidx: ... Fall back to grep/ripgrep ...` | A miss. |
+
+### Confidence tags
+
+Each reference says how it was matched to a definition.
+
+| Tag | Meaning |
+|---|---|
+| `[exact]` | A definition with that name exists in the same file. |
+| `[import]` | The file imports that name, and cidx followed the import to the source file. |
+| `[name-only]` | Exactly one definition with that name exists in the repository, or none could be picked. With no pick, the row has no `->` target. |
+
+There is no type checker behind the tags. Treat `name-only` as a lead to verify.
+
+### Misses
+
+When cidx has no answer, the tool call still succeeds. The response says what happened and tells the agent to fall back:
+
+<Code code={call(demo.mcp.miss)} lang="text" title="Call" />
+<Code code={demo.mcp.miss.text} lang="text" title="Response" wrap />
+
+cidx recommends grep. It does not run it.
+
+## What the server tells the agent
+
+At startup the server sends the client a short set of usage instructions, about {demo.mcp.instructions.tokens} tokens (estimated as characters / 4). This is the full text:
+
+<Code code={demo.mcp.instructions.text} lang="text" title="Instructions sent at initialize" wrap />
+
+Whether these instructions change what an agent does has not been measured.

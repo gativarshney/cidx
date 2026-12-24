@@ -1,0 +1,155 @@
+---
+title: CLI reference
+description: "Every cidx command and flag, with real output. The help text on this page is generated from cidx itself."
+---
+
+import { Code } from '@astrojs/starlight/components';
+import Run from '../../../components/docs/Run.astro';
+import cli from '../../../data/cli.json';
+import demo from '../../../data/demo.json';
+
+export const helpOf = (name) => cli.commands.find((command) => command.name === name).help;
+
+The help text below is generated from `cidx --help`, not typed by hand. The examples are real runs of {demo.provenance.cidx} on [pallets/click](https://github.com/pallets/click).
+
+<Code code={cli.help} lang="text" title="cidx --help" />
+
+Two flags are shared by every command except `serve`:
+
+| Flag | Meaning |
+|---|---|
+| `--repo REPO` | Repository root. Defaults to the current directory. |
+| `--json` | Machine-readable output on stdout. |
+
+## cidx index
+
+Builds the index for a repository, or brings an existing one up to date.
+
+<Code code={helpOf('index')} lang="text" title="cidx index --help" />
+
+<Run entry={demo.cli.index} />
+
+- Honors `.gitignore`, and always skips `.git`, `.venv`, `venv`, `node_modules`, `build`, `dist`, and tool caches.
+- Skips files larger than 1 MiB and reports how many.
+- Removes rows for files that were deleted, renamed, or newly ignored.
+- Every run re-parses every file. For updates as you edit, use `cidx serve`, which re-indexes only the file you saved.
+
+With `--json`:
+
+<Run entry={demo.cli.indexJson} lang="json" />
+
+## cidx query
+
+Looks things up in an existing index. It has four modes.
+
+<Code code={helpOf('query')} lang="text" title="cidx query --help" />
+
+### Definitions (default)
+
+Give a name or a qualified name. Each row cites the definition's line span as `path:start-end`.
+
+<Run entry={demo.cli.definition} />
+
+<Run entry={demo.cli.qualified} />
+
+Names are accepted the way you would write them, including call syntax:
+
+<Run entry={demo.cli.callSyntax} />
+
+An import-style path works too. When a dotted name matched only by its trailing part, cidx says so on stderr, which a terminal shows first:
+
+<Run entry={demo.cli.importPath} />
+
+When nothing matches exactly, cidx falls back to the same ranked fuzzy search the MCP server uses:
+
+<Run entry={demo.cli.fuzzy} />
+
+### `--references`
+
+Usage sites of a name, with a confidence tag and the definition each one resolved to.
+
+<Run entry={demo.cli.references} />
+
+### `--outline`
+
+Every symbol in one file, in source order. Each row starts with the symbol's line span.
+
+<Run entry={demo.cli.outline} max={14} />
+
+The path can be relative to the repository root, absolute, without its extension, or carry a `:line` suffix copied from an earlier answer:
+
+<Run entry={demo.cli.outlineNoExtension} max={4} />
+
+<Run entry={demo.cli.outlineWithLine} max={4} />
+
+### `--repo-map`
+
+Files ordered by how many references point into them, each with its first top-level symbols. No name is needed.
+
+<Run entry={demo.cli.repoMap} />
+
+### `--limit`
+
+Caps the number of rows. The default is 20.
+
+<Run entry={demo.cli.limit} />
+
+### `--json`
+
+Each mode returns a JSON array of objects.
+
+<Run entry={demo.cli.json} lang="json" />
+
+<Run entry={demo.cli.referencesJson} lang="json" />
+
+<Run entry={demo.cli.repoMapJson} lang="json" />
+
+### Misses
+
+A miss is not an error. cidx says so, suggests grep, and exits 0. Notes, such as a warning that a cited file changed on disk since it was indexed, go to stderr, so stdout and `--json` stay pure data.
+
+<Run entry={demo.cli.miss} />
+
+## cidx stats
+
+Shows the size of the index and where it is stored.
+
+<Code code={helpOf('stats')} lang="text" title="cidx stats --help" />
+
+<Run entry={demo.cli.stats} />
+
+<Run entry={demo.cli.statsJson} lang="json" />
+
+## cidx check
+
+Rebuilds the index from scratch into a temporary database and compares it with the live one, row by row. Use it to prove the index has not drifted.
+
+<Code code={helpOf('check')} lang="text" title="cidx check --help" />
+
+<Run entry={demo.cli.check} />
+
+If the two differ, every differing row is printed and the command exits 1. With `--json`, the result is an array of differences, empty when there are none:
+
+<Run entry={demo.cli.checkJson} lang="json" />
+
+## cidx serve
+
+Runs the MCP server over stdio and keeps the index fresh while it runs. Your MCP client starts this command for you; see [MCP setup](/docs/mcp/).
+
+<Code code={helpOf('serve')} lang="text" title="cidx serve --help" />
+
+- If the repository has no index, `serve` builds one in the background and answers from what it has so far.
+- It watches the repository and re-indexes each saved file, then sweeps the whole tree every 30 seconds to catch anything the operating system missed.
+- It speaks MCP on stdout, so it has no `--json` flag and prints nothing readable when run by hand. Request logs go to stderr.
+
+## Exit codes
+
+| Code | When |
+|---|---|
+| 0 | Success. Also a query with no matches. |
+| 1 | The repository is not a directory, no index exists yet, or `cidx check` found drift. |
+| 2 | Invalid arguments, for example `cidx query` with no name. |
+
+<Run entry={demo.errors.noName} />
+
+<Run entry={demo.errors.noIndex} />

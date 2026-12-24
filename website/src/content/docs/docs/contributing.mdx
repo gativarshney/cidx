@@ -1,0 +1,202 @@
+---
+title: Contributing
+description: "Set up a development environment, run the tests including the property-based suite, find your way around the code, and open a pull request."
+---
+
+import { Steps, FileTree, Aside } from '@astrojs/starlight/components';
+
+cidx is maintained by one person and has a fixed scope. Good contributions make what exists more correct, better tested, or better documented.
+
+<Aside type="caution" title="Read this before writing code">
+v1 indexes exactly two language families and exposes exactly five read-only MCP tools. These are decided and will be declined: embeddings or semantic search, more languages, write or refactoring tools, call graphs, HTTP transport, editor plugins, multi-repo support, dashboards, and LSP integration. The reasons are in [DECISIONS.md](https://github.com/gativarshney/cidx/blob/main/DECISIONS.md).
+</Aside>
+
+## Set up
+
+You need Python 3.11 or newer and git.
+
+<Steps>
+
+1. Clone and enter the repository.
+
+   ```bash
+   git clone https://github.com/gativarshney/cidx
+   cd cidx
+   ```
+
+2. Create and activate a virtual environment.
+
+   ```bash
+   python -m venv .venv
+   ```
+
+   Windows: `.venv\Scripts\activate`. macOS and Linux: `source .venv/bin/activate`.
+
+3. Install cidx in editable mode with the dev tools.
+
+   ```bash
+   pip install -e ".[dev]"
+   ```
+
+4. Check that it runs.
+
+   ```bash
+   cidx --version
+   ```
+
+</Steps>
+
+## Run the checks
+
+CI runs these three on Ubuntu, macOS, and Windows, for Python 3.11, 3.12, and 3.13. All three must pass before you push.
+
+```bash
+ruff check .
+```
+
+```bash
+ruff format --check .
+```
+
+```bash
+pytest -q
+```
+
+## The test layers
+
+| Layer | Where | What it proves |
+|---|---|---|
+| Golden files | `tests/unit/` and `tests/fixtures/` | Each extractor produces exactly the recorded symbols and references for a fixture file. |
+| Property-based | `tests/convergence/` | After any random sequence of edits, deletes, and renames, the incremental index equals a cold rebuild. |
+| Integration | `tests/integration/` | A real `cidx serve` process answers over MCP, and the watcher picks up changes. |
+
+Run one layer at a time while you work:
+
+```bash
+pytest tests/convergence -q
+```
+
+```bash
+pytest tests/unit/test_python_extractor.py -q
+```
+
+```bash
+pytest tests/integration -q
+```
+
+### The property-based suite
+
+`tests/convergence/test_convergence.py` uses [Hypothesis](https://hypothesis.readthedocs.io). It generates sequences of writes, deletes, and renames over a small pool of paths and contents, including broken syntax, unicode, and a file inside an ignored directory. It runs 100 examples per test and asserts the live index equals a fresh build, row for row.
+
+If it fails, Hypothesis prints the smallest sequence that breaks the rule. Keep that sequence: it is the bug report. A failing convergence suite blocks every change, with no exceptions.
+
+### Golden files
+
+A fixture is a source file plus a `.json` file with the exact expected extraction, for example `tests/fixtures/python/classes.py` and `classes.json`. To cover a new edge case, add both files. No test code changes are needed, because the test discovers fixtures by name.
+
+When a golden test fails, read the diff first. Regenerate the `.json` only if the new output is what you intend.
+
+## Project structure
+
+<FileTree>
+
+- src/cidx/
+  - cli.py command-line entry point, a thin dispatcher
+  - core/
+    - schema.py the SQLite schema
+    - store.py transactions and row access
+    - indexer.py cold indexing and file discovery
+    - incremental.py per-file refresh and `cidx check`
+    - resolve.py the reference resolution cascade
+    - query.py definitions, references, outline, repo map
+    - watcher.py file watcher and reconciliation sweep
+    - hashing.py content hashes
+    - repoid.py where the index is stored
+  - extractors/
+    - base.py language detection and parsing
+    - python.py
+    - typescript.py JavaScript, TypeScript, and TSX
+    - queries/ tree-sitter `.scm` patterns, one per grammar
+  - ranking/
+    - features.py the ranking signals
+    - scorer.py the weighted sum
+    - budget.py token budgets and response shaping
+  - mcp/
+    - server.py the five tools
+- tests/
+  - unit/
+  - convergence/
+  - integration/
+  - fixtures/
+- benchmark/ optional evaluation harness
+- scripts/ smoke test, index fingerprint, Claude Code A/B
+- docs/ MCP guide and the verification record
+- website/ this site
+
+</FileTree>
+
+The CLI and the MCP server call the same functions in `core/` and `ranking/`. Neither contains logic of its own, so they cannot drift apart.
+
+## Conventions
+
+- **Type hints everywhere**, and `ruff` clean for both lint and format.
+- **Boring code.** No metaprogramming, no abstraction for a future that may not come. Prefer the standard library.
+- **Docstrings state the contract** of a public function, not a narration of its body.
+- **Error messages tell the user what to do next.**
+- **Windows is first-class.** Use `pathlib`, and never a POSIX-only API without a fallback.
+- **No new dependencies.** Runtime is capped at tree-sitter, the grammar wheels, watchdog, and mcp. Anything else needs a decision record first.
+- **Every behavior change ships with a test** in the same pull request.
+
+## How a language is wired in
+
+A third language will not be merged into v1. This section documents the mechanics, because they are the best map of how extraction works.
+
+<Steps>
+
+1. **Grammar and detection.** `extractors/base.py` maps file extensions to a language id and loads the grammar wheel.
+
+2. **Query file.** `extractors/queries/<language>.scm` holds tree-sitter patterns that capture definitions (`@function.def`, `@class.def`, and so on) and references (`@ref`).
+
+3. **Extractor module.** A module like `extractors/python.py` turns captures into `Symbol` and `Reference` records. It computes what a query cannot see: qualified names, method versus function, and which bindings are locals.
+
+4. **Dispatch.** `indexer.extract_source` routes a language id to its extractor.
+
+5. **Import resolution.** `core/resolve.py` turns an import's recorded target into candidate file paths, so references can be tagged `import`.
+
+6. **Tests.** Golden fixtures for every edge case, plus paths and contents in the convergence suite's generator pool, so the invariant covers the new language.
+
+</Steps>
+
+## Open a pull request
+
+<Steps>
+
+1. **Open an issue first** for anything that is not trivial, so the approach is agreed before you write code.
+
+2. **Branch from `main`**: `feat/...`, `fix/...`, `docs/...`, `bench/...`, or `chore/...`.
+
+3. **Use [conventional commits](https://www.conventionalcommits.org/)**: `feat:`, `fix:`, `test:`, `docs:`, `bench:`, `chore:`.
+
+4. **Keep it small.** One concern per pull request. Every diff is read in full.
+
+5. **Update `CHANGELOG.md`** for anything a user would notice.
+
+6. **Run the three checks**, then open the pull request.
+
+</Steps>
+
+## Where to start
+
+Issues labelled [good first issue](https://github.com/gativarshney/cidx/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) are scoped for a first contribution. If that list is empty, these are always welcome:
+
+- A golden fixture for an extraction edge case that is not covered yet.
+- A reproduction of wrong or stale results. Run `cidx check` and attach its output.
+- A fix to these docs. They live in `website/src/content/docs/` in the same repository.
+
+## The website
+
+The site is an Astro project in `website/`. See [website/README.md](https://github.com/gativarshney/cidx/blob/main/website/README.md) for how to run it and how the displayed output is captured.
+
+## License
+
+Contributions are licensed under [Apache-2.0](https://github.com/gativarshney/cidx/blob/main/LICENSE). There is no CLA.

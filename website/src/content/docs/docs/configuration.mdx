@@ -1,0 +1,71 @@
+---
+title: Configuration
+description: "cidx has no config file. This page lists the few things you can set, and the built-in values you cannot."
+---
+
+cidx has no config file and reads no settings from your repository. That is deliberate: there is nothing to set up and nothing to get wrong.
+
+## What you can set
+
+| Setting | Where | Default |
+|---|---|---|
+| Repository | `--repo` on every command | Current directory |
+| Result count | `--limit` on `cidx query` | 20 |
+| Output format | `--json` on every command except `serve` | Text |
+| Token budget | `max_tokens` argument on each MCP tool call | 700 |
+| Index location | Environment variable, see below | Per-user cache |
+
+## Where the index is stored
+
+One SQLite file per repository:
+
+```text
+<cache>/cidx/<repo-id>/index.db
+```
+
+`<repo-id>` is the first 16 hex characters of a SHA-256 of the repository's real path, so two checkouts of the same project get separate indexes.
+
+`<cache>` depends on the platform:
+
+| Platform | `<cache>` |
+|---|---|
+| Windows | `%LOCALAPPDATA%`, falling back to `~\AppData\Local` |
+| macOS and Linux | `$XDG_CACHE_HOME` when it is set to an absolute path, otherwise `~/.cache` |
+
+To move the indexes, set that variable before running cidx. `cidx stats --repo .` prints the exact file in use.
+
+## Built-in values
+
+These are constants in the code. They are listed so you know what cidx does, not because they can be changed.
+
+| Value | Setting | Source |
+|---|---|---|
+| 100 ms | Wait after a save before re-indexing the file | `core/watcher.py` |
+| 30 s | Interval of the full reconciliation sweep | `core/watcher.py` |
+| 1 MiB | Largest file that is indexed | `core/indexer.py` |
+| 700 | Default token budget | `ranking/budget.py` |
+| 200 | Most rows `find_references` fetches for one answer. `total_matches` still reports the true count. | `core/query.py` |
+| 50 | Most files `repo_map` fetches for one answer | `core/query.py` |
+
+### Directories that are always skipped
+
+These are skipped even when the repository does not ignore them:
+
+```text
+.git  .hg  .svn  __pycache__  .mypy_cache  .pytest_cache  .ruff_cache
+.tox  .venv  venv  node_modules  dist  build
+```
+
+Everything in `.gitignore` is skipped too, when git is available.
+
+### Ranking weights
+
+`search_symbols` ranks by a weighted sum of five signals. The weights are fixed defaults and have not been tuned.
+
+| Signal | Weight |
+|---|---|
+| Match tier (exact, prefix, substring, full-text) | 3.0 |
+| Symbol kind | 1.0 |
+| Reference count | 1.0 |
+| Path locality to recently changed files | 0.5 |
+| Edit recency | 0.5 |
