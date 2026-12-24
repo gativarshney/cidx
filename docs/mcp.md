@@ -124,10 +124,10 @@ line, followed by a short trailer. The examples are real output on Django.
 
 | Tool | Ask it when | One result line |
 |---|---|---|
-| `search_symbols(query)` | you only roughly know a name | `get_object_or_404  function  django/shortcuts.py:79  def get_object_or_404(klass, *args, **kwargs)` |
-| `find_definition(name)` | where is `Model.save` defined | `Model.save  method  django/db/models/base.py:847  def save( self, *, force_insert=False, ...)` |
+| `search_symbols(query)` | you only roughly know a name | `get_object_or_404  function  django/shortcuts.py:79-107  def get_object_or_404(klass, *args, **kwargs)` |
+| `find_definition(name)` | where is `Model.save` defined | `Model.save  method  django/db/models/base.py:847-915  def save( self, *, force_insert=False, ...)` |
 | `find_references(name)` | who uses `get_object_or_404` | `django/contrib/flatpages/views.py:37  get_object_or_404  [import]  -> get_object_or_404 (django/shortcuts.py)` |
-| `outline_file(path)` | what is in `django/shortcuts.py` | `79  get_object_or_404  function  def get_object_or_404(klass, *args, **kwargs)` |
+| `outline_file(path)` | what is in `django/shortcuts.py` | `79-107  get_object_or_404  function  def get_object_or_404(klass, *args, **kwargs)` |
 | `repo_map()` | orienting in an unfamiliar repository | `django/db/models/query.py  (python, 248 symbols, 2885 inbound)  MAX_GET_RESULTS, REPR_OUTPUT_SIZE, ...` |
 
 What to know when reading a response:
@@ -169,8 +169,9 @@ What to know when reading a response:
   grep — for example `cidx: no definition of 'foo' in the index. Fall back
   to grep/ripgrep for this question; results may simply not be indexed
   yet.` cidx recommends grep; it does not run it.
-- `outline_file` takes a repository-relative path with forward slashes
-  (`src/app.py`), not an absolute path.
+- `outline_file` takes the path as you would write it: relative to the
+  repository root (`src/app.py`), absolute, with backslashes, without its
+  extension, or with a `:line` suffix copied from an earlier answer.
 
 ## 6. Keeping the index fresh
 
@@ -188,7 +189,7 @@ a fresh rebuild.
 | Symptom | Cause and fix |
 |---|---|
 | Every tool answers `cidx: no index for ...` | The index has not been built. Run `cidx index --repo <path>`, or wait for the watcher's first sweep. |
-| `outline_file` finds no symbols for a file that exists | The path must be repository-relative with forward slashes. |
+| `outline_file` finds no symbols for a file that exists | The file is not in the index: see the last row. The path itself can be relative, absolute, or written with backslashes. |
 | The agent lists no cidx tools | The client could not start the command. Check that `uvx` (or `cidx`) is on the PATH the client uses and the `--repo` path is absolute; run `scripts/mcp_smoke.py` with the same `--command`. |
 | First answers after startup are incomplete | `serve` is still building a missing index; `index_age_ms` keeps resetting while it does. Pre-build with `cidx index`. |
 | The first start after upgrading cidx re-indexes everything | The index schema version changed and cidx rebuilds rather than misread an old index. A one-time cost equal to a fresh build. |
